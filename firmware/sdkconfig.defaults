@@ -14,8 +14,8 @@ CONFIG_LV_FONT_MONTSERRAT_14=y
 CONFIG_LV_FONT_MONTSERRAT_20=y
 CONFIG_LV_FONT_MONTSERRAT_48=y
 
-# Syng Cells present a certificate signed by Syng's private CA. Until that CA is
-# embedded, the Syng driver connects without verifying it (local network only).
-CONFIG_ESP_TLS_INSECURE=y
-CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY=y
+# Every TLS connection verifies its server: HUUM with the public CA bundle, Syng
+# with Syng's CA (main/drivers/syng-ca.pem). Never set CONFIG_ESP_TLS_INSECURE or
+# CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY: they turn off the check for every
+# connection that forgets its CA.
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y

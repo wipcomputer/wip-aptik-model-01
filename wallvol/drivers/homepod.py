@@ -12,6 +12,18 @@ Connects with the AirPlay protocol only: if RAOP is also connected, pyatv
 answers volume from RAOP's local state and nothing reaches the speaker.
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "HomePod",
+    "controls": "The volume of one HomePod or group.",
+    "models": ["HomePod", "HomePod mini"],
+    "connects": "Found on your Wi-Fi. If your Home uses an AirPlay password, setup asks for it once.",
+    "status": "Included",
+    "official": False,          # an official, published API (or an open standard), or a workaround
+    "api": "Workaround: Apple has no public API for this; it uses AirPlay's remote-control protocol.",
+}
+
+
 import asyncio
 import hashlib
 import re

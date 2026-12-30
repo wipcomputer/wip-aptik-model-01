@@ -7,12 +7,13 @@ Devices). The browser draws the panels (/) and the
 phone setup flow (/setup?panel=ID, standing in for the iOS App Clip).
 
 Each panel has a chip log (/api/panels/ID/log) narrating what its firmware would
-do. Lines marked (sim) are steps the prototype can only pretend to do, such as
+do. Lines marked (sim) are steps the prototype can only simulate, such as
 Bluetooth and Wi-Fi provisioning. Everything else (speaker scan, pairing,
 connection, level commands, cloud sign-ins) is real.
 """
 
 import asyncio
+from html import escape as html_escape
 import hashlib
 import hmac
 import logging
@@ -29,10 +30,11 @@ from typing import Optional
 import aiohttp
 from aiohttp import web
 
-from . import discover
-from .drivers import driver_class
+from . import discover, plugins, webdemo
+from .drivers import driver_class, sim
 from .drivers.matter import bridge_headers as matter_headers
 from .pairing import PairingError, pair_homepod
+from .store import write_private
 
 log = logging.getLogger("wallvol")
 WEB = Path(__file__).parent / "web"
@@ -85,11 +87,53 @@ def security_middleware(hosts: set, token: str):
                 origin = request.headers.get("Origin")
                 if origin is not None and origin not in origins:
                     return web.json_response({"ok": False, "error": "wrong origin"}, status=403)
-            if not hmac.compare_digest(request.headers.get(TOKEN_HEADER, ""), token):
+            if not hmac.compare_digest(request.headers.get(TOKEN_HEADER, "").encode(), token.encode()):
                 return web.json_response({"ok": False, "error": "missing or wrong token"}, status=403)
-        return await handler(request)
+        try:
+            response = await handler(request)
+        except web.HTTPException as e:       # a 404 or a redirect gets the headers too
+            frame_guard(e)
+            raise
+        frame_guard(response)
+        return response
     return check
-FIRMWARE = "Wall Volume Panel, firmware 0.1.0 (prototype)"
+
+
+def frame_guard(response) -> None:
+    """No other site may show our pages in a frame (clickjacking: a hidden "Unlock with Face ID"
+    under someone else's button). 'self' keeps the page's own phone frame working."""
+    headers = getattr(response, "headers", None)
+    if headers is not None:
+        headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+        headers["X-Frame-Options"] = "SAMEORIGIN"
+
+
+# What a locked panel still accepts: unlocking (by code or the iPhone's signed message), locking
+# again, and what changes nothing (its screen, input events, reading). Everything else that
+# changes it (volume, which also starts a sauna; devices, knobs, names, settings, setup, a new
+# code, its reset or removal) is refused until it's unlocked. Erasing the whole home
+# (/api/start-over) stays: it stands in for a real panel's reset button.
+LOCKED_ALLOWED = {"unlock", "unlock-code", "screen", "event"}
+
+
+@web.middleware
+async def lock_middleware(request: web.Request, handler):
+    pid = request.match_info.get("pid")
+    if pid and request.method not in ("GET", "HEAD"):
+        panel = request.app["panels"].get(pid)
+        if panel is not None and panel.conf.get("locked"):
+            action = request.path.split(f"/api/panels/{pid}", 1)[-1].strip("/")
+            relock = False
+            if action == "lock":
+                try:
+                    relock = bool((await request.json()).get("locked"))
+                except (ValueError, AttributeError):   # bad JSON, or not an object
+                    return web.json_response({"ok": False, "error": "send {\"locked\": true}"}, status=400)
+            if action not in LOCKED_ALLOWED and not relock:
+                panel.chip("lock", f"refused while locked: {request.method} {action or 'panel'}", level="W")
+                return web.json_response({"ok": False, "error": "locked"}, status=423)
+    return await handler(request)
+FIRMWARE = "Aptik Model 1, firmware 0.1.0 (prototype)"
 
 
 class ChipLog:
@@ -297,7 +341,7 @@ class Panel:
             self.chip("wifi", f"connected, IP {lan_ip()}", sim=True)
         else:
             self.chip("nvs", "no settings: factory fresh")
-            self.chip("ble", "advertising as \"Wall Volume Panel\", waiting for setup", sim=True)
+            self.chip("ble", "advertising as \"Aptik Model 1\", waiting for setup", sim=True)
             self.chip("display", "screen 05 SETUP: showing setup code")
 
     async def state(self) -> dict:
@@ -337,8 +381,9 @@ class Panel:
             "configured": self.configured,
             "locked": bool(self.conf.get("locked")),
             "has_passcode": bool(self.conf.get("passcode")),
-            "screen": {"brightness": 100, "dim": 5, **self.conf.get("screen", {})},
+            "screen": {"brightness": 100, "dim": 30, **self.conf.get("screen", {})},
             "auto_update": self.conf.get("auto_update", True),
+            "name": self.conf.get("name"),
             "knobs": knobs,
             "devices": devices,
             # knob 1, for older clients and the tab label
@@ -349,10 +394,14 @@ class Panel:
 
 def describe(entry: dict) -> dict:
     """What the panel needs to show a device: name, room and how to display it."""
-    base = {"id": entry["id"], "name": entry["name"], "room": entry["room"], "driver": entry["driver"]}
+    base = {"id": entry["id"], "name": entry["name"], "room": entry["room"], "driver": entry["driver"],
+            "location": entry.get("location") or entry["room"]}
     if entry["driver"] == "master":
         return {**base, "control": "level", "unit": "%", "min": 0, "max": 100, "brand": "All speakers", "startable": False}
-    return {**base, **driver_class(entry["driver"]).display()}
+    shown = driver_class(entry["driver"]).display()
+    if entry.get("model"):   # what it is: "HomePod Mini" from the network; a demo device, what it stands in for
+        shown["brand"] = entry["model"]
+    return {**base, **shown}
 
 
 def lan_ip() -> str:
@@ -401,18 +450,24 @@ async def set_units(request: web.Request) -> web.Response:
 
 
 async def rename_device(request: web.Request) -> web.Response:
-    """Rename a device for the whole home (e.g. "Sauna" → "Crane Sauna")."""
-    name = str((await request.json()).get("name", "")).strip()[:24]
-    if not name:
+    """Rename a device for the whole home (e.g. "Sauna" → "Backyard Sauna"), and / or
+    set where it is ("location", e.g. "Den")."""
+    try:
+        body = await request.json()
+        clean = lambda v: re.sub(r"[\x00-\x1f\x7f]+", " ", str(v or "")).strip()[:24]
+        name, location = clean(body.get("name")), clean(body.get("location"))
+    except (ValueError, AttributeError):
+        return web.json_response({"ok": False, "error": "send {\"name\": ..., \"location\": ...}"}, status=400)
+    if not name and not location:
         return web.json_response({"ok": False, "error": "Enter a name"}, status=400)
-    entry = request.app["store"].rename(request.match_info["did"], name)
+    entry = request.app["store"].rename(request.match_info["did"], name, location)
     if not entry:
         raise web.HTTPNotFound(text="no such device")
     for p in request.app["panels"].values():
         link = p.links.get(entry["id"])
         if link:
             link.entry = entry
-        p.chip("nvs", f"renamed a device to \"{name}\"")
+        p.chip("nvs", f"renamed a device to \"{entry['room']}\" in \"{entry.get('location', entry['room'])}\"")
     return web.json_response({"ok": True})
 
 
@@ -479,7 +534,10 @@ async def select_speaker(request: web.Request) -> web.Response:
 async def set_knobs(request: web.Request) -> web.Response:
     """Hardware configuration of the simulated panel: 1-3 knobs plus one screen."""
     panel = get_panel(request)
-    count = int((await request.json())["count"])
+    try:
+        count = int((await request.json())["count"])
+    except (ValueError, TypeError, KeyError):
+        return web.json_response({"ok": False, "error": "send {\"count\": 1, 2 or 3}"}, status=400)
     request.app["store"].set_knob_count(panel.id, count)
     n = len(panel.conf["knobs"])
     panel.chip("hw", f"{n} knob(s) + screen ({n + 1}-gang plate)")
@@ -495,7 +553,6 @@ async def set_knobs(request: web.Request) -> web.Response:
 # message does nothing. The tag itself only holds a URL that opens the app.
 
 UNLOCK_WINDOW_S = 60
-_used_nonces: dict = {}
 
 
 def take_passcode(app: web.Application, panel: "Panel", body: dict) -> None:
@@ -506,8 +563,12 @@ def take_passcode(app: web.Application, panel: "Panel", body: dict) -> None:
         panel.chip("nvs", "saved the panel's unlock code (hashed)")
 
 
-CODE_TRIES, CODE_LOCKOUT_S = 5, 30
-_code_failures: dict = {}   # panel id -> (failures, locked out until)
+CODE_TRIES, CODE_LOCKOUT_S, CODE_LOCKOUT_MAX_S = 5, 30, 3600
+
+
+def code_lockout_s(strikes: int) -> int:
+    """30 s after the first five wrong codes, doubling each time after (up to an hour)."""
+    return min(CODE_LOCKOUT_S * 2 ** strikes, CODE_LOCKOUT_MAX_S)
 
 
 async def set_code(request: web.Request) -> web.Response:
@@ -529,22 +590,26 @@ async def unlock_code(request: web.Request) -> web.Response:
     panel = get_panel(request)
     store = request.app["store"]
     code = str((await request.json()).get("code", ""))
-    fails, until = _code_failures.get(panel.id, (0, 0.0))
-    if time.time() < until:
-        wait = int(until - time.time()) + 1
+    state = store.code_lockout(panel.id)
+    if time.time() < state["until"]:
+        wait = int(state["until"] - time.time()) + 1
         return web.json_response({"ok": False, "error": "locked out", "wait": wait}, status=429)
     if not panel.conf.get("passcode"):
         return web.json_response({"ok": False, "error": "no code set"}, status=403)
     if store.check_passcode(panel.id, code):
-        _code_failures.pop(panel.id, None)
+        store.set_code_lockout(panel.id, None)
         store.set_locked(panel.id, False)
         panel.chip("lock", "unlock code accepted: unlocked")
         return web.json_response({"ok": True})
-    fails += 1
-    until = time.time() + CODE_LOCKOUT_S if fails >= CODE_TRIES else 0.0
-    _code_failures[panel.id] = (0 if until else fails, until)
-    panel.chip("lock", f"wrong unlock code ({fails} of {CODE_TRIES})" + (f"; locked out for {CODE_LOCKOUT_S} s" if until else ""), level="W")
-    return web.json_response({"ok": False, "error": "wrong code", "wait": CODE_LOCKOUT_S if until else 0}, status=403)
+    fails = state["fails"] + 1
+    wait = code_lockout_s(state["strikes"]) if fails >= CODE_TRIES else 0
+    if wait:
+        state = {"fails": 0, "until": time.time() + wait, "strikes": state["strikes"] + 1}
+    else:
+        state["fails"] = fails
+    store.set_code_lockout(panel.id, state)
+    panel.chip("lock", f"wrong unlock code ({fails} of {CODE_TRIES})" + (f"; locked out for {wait} s" if wait else ""), level="W")
+    return web.json_response({"ok": False, "error": "wrong code", "wait": wait}, status=403)
 
 
 def phone_key(app: web.Application, panel: "Panel") -> str:
@@ -556,7 +621,10 @@ def phone_key(app: web.Application, panel: "Panel") -> str:
 async def set_lock(request: web.Request) -> web.Response:
     """The knob hold: lock or unlock at the panel itself."""
     panel = get_panel(request)
-    locked = bool((await request.json())["locked"])
+    try:
+        locked = bool((await request.json())["locked"])
+    except (ValueError, TypeError, KeyError):   # bad JSON, not an object, or no "locked"
+        return web.json_response({"ok": False, "error": "send {\"locked\": true}"}, status=400)
     request.app["store"].set_locked(panel.id, locked)
     panel.chip("lock", "locked (knob held)" if locked else "unlocked (knob held)")
     return web.json_response({"ok": True, "locked": locked})
@@ -569,6 +637,18 @@ async def set_screen(request: web.Request) -> web.Response:
     screen = request.app["store"].set_screen(panel.id, body.get("brightness"), body.get("dim"))
     panel.chip("lcd", f"backlight {screen['brightness']} % awake, {screen['dim']} % dimmed")
     return web.json_response({"ok": True, "screen": screen})
+
+
+async def set_panel_name(request: web.Request) -> web.Response:
+    """Double-click a panel's tab to rename it. Empty goes back to its rooms."""
+    panel = get_panel(request)
+    try:
+        name = re.sub(r"[\x00-\x1f\x7f]+", " ", str((await request.json()).get("name") or "")).strip()[:24]
+    except (ValueError, AttributeError):
+        return web.json_response({"ok": False, "error": "send {\"name\": \"...\"}"}, status=400)
+    request.app["store"].set_panel_name(panel.id, name)
+    panel.chip("nvs", f"panel name: \"{name}\"" if name else "panel name cleared")
+    return web.json_response({"ok": True, "name": name or None})
 
 
 async def set_auto_update(request: web.Request) -> web.Response:
@@ -594,7 +674,7 @@ async def unlock(request: web.Request) -> web.Response:
         reason = "this panel has no paired iPhone (set it up again from the iPhone)"
     elif abs(time.time() - ts) > UNLOCK_WINDOW_S:
         reason = "the unlock message is too old"
-    elif not nonce or nonce in _used_nonces:
+    elif not nonce or store.nonce_used(panel.id, nonce):
         reason = "the unlock message was already used"
     else:
         expected = hmac.new(bytes.fromhex(key), f"{panel.id}|{ts}|{nonce}".encode(), hashlib.sha256).hexdigest()
@@ -603,11 +683,7 @@ async def unlock(request: web.Request) -> web.Response:
     if reason:
         panel.chip("lock", f"unlock refused: {reason}", level="W")
         return web.json_response({"ok": False, "error": reason[0].upper() + reason[1:] + "."}, status=403)
-    now = time.time()
-    for n, t in list(_used_nonces.items()):
-        if now - t > UNLOCK_WINDOW_S * 2:
-            del _used_nonces[n]
-    _used_nonces[nonce] = now
+    store.use_nonce(panel.id, nonce, time.time(), UNLOCK_WINDOW_S * 2)
     store.set_locked(panel.id, False)
     panel.chip("lock", "signed unlock verified (HMAC-SHA256, fresh, unused): unlocked")
     return web.json_response({"ok": True})
@@ -633,8 +709,56 @@ async def start_over(request: web.Request) -> web.Response:
     for panel in app["panels"].values():
         await panel.release()
     app["store"].start_over()
+    sim.reset()   # a new home: every demo device unplugged
     app["panels"] = {}
     await add_live_panel(app, app["store"].panels[0])
+    return web.json_response({"ok": True})
+
+
+# ---- demo devices (wallvol/drivers/sim.py) ----
+#
+# Virtual devices for trying the panel without the hardware. Plugging one in
+# puts it on the network, so setup's scan finds it; unplugging it is like
+# pulling a real speaker's plug. The panel page shows them under "Demo devices".
+
+async def demo_devices(request: web.Request) -> web.Response:
+    store = request.app["store"]
+    out = []
+    for name, kind, host, model in sim.DEVICES:
+        cls = driver_class(kind)
+        driver = cls(host)
+        home = next((s for s in store.household["speakers"] if s["host"] == host), None)
+        plugged = sim.is_plugged(host)
+        out.append({"id": sim.demo_id(host), "name": name, "room": home["room"] if home else name,
+                    "location": (home.get("location") if home else None) or name,   # the card's title
+                    "model": model, "driver": kind, **cls.display(), "brand": model, "audio": cls.audio,
+                    "plugged": plugged, "set_up": bool(home), "level": sim._LEVELS[host],
+                    "reading": await driver.get_reading() if plugged else None})
+    return web.json_response({"devices": out})
+
+
+async def plug_demo(request: web.Request) -> web.Response:
+    """Plug a demo device in or out ({"plugged": true}); "all" for every one."""
+    app, store = request.app, request.app["store"]
+    did = request.match_info["did"]
+    try:
+        plugged = bool((await request.json()).get("plugged"))
+    except (ValueError, AttributeError):
+        return web.json_response({"ok": False, "error": "send {\"plugged\": true or false}"}, status=400)
+    hosts = [h for _, _, h, _ in sim.DEVICES if did in ("all", sim.demo_id(h))]
+    if not hosts:
+        return web.json_response({"ok": False, "error": "no such demo device"}, status=404)
+    (sim.PLUGGED.update if plugged else sim.PLUGGED.difference_update)(hosts)
+    store.set_demo_plugged(sim.PLUGGED)
+    # Panels using it notice right away: reconnect now, or drop the link
+    for panel in app["panels"].values():
+        for link in list(panel.links.values()):
+            if link.entry["host"] not in hosts:
+                continue
+            if plugged and not link.connected:
+                await panel.add(link.entry)
+            elif not plugged and link.connected:
+                link.failed(ConnectionError("no route to host (the demo device is unplugged)"))
     return web.json_response({"ok": True})
 
 
@@ -661,7 +785,8 @@ async def setup_scan(request: web.Request) -> web.Response:
         chip("mdns", f"found {f['driver']} \"{f['name']}\" at {f['host']}")
         known = app["store"].household_speaker(f["id"])
         result.append({**f, "room": known["room"] if known else f["room"],
-                       "brand": driver_class(f["driver"]).display()["brand"],
+                       "location": known.get("location") if known else None,   # else the setup page uses the device's name
+                       "brand": f.get("model") or driver_class(f["driver"]).display()["brand"],
                        "set_up": f["id"] in on_this,   # already in the home, synced from another panel
                        "needs_password": f.get("needs_password", False) and not (known and known.get("credentials")),
                        "password_saved": bool(f.get("needs_password") and app["store"].airplay_password)})
@@ -745,7 +870,7 @@ async def setup_account(request: web.Request) -> web.Response:
     entry = {"id": re.sub(r"[^a-z0-9]+", "-", f"{name}-{service}".lower()).strip("-"), "name": name, "room": name,
              "driver": kind, "host": f"{service}:account", "username": username, "password": password}
     driver = driver_class(kind)(entry["host"], **store.driver_options(entry))
-    chip(service, f"signing in to {label} as {username}")
+    chip(service, f"signing in to {label}")   # never log the account email
     try:
         await driver.connect()
     except Exception as e:
@@ -805,15 +930,32 @@ async def setup_finish(request: web.Request) -> web.Response:
             store.remember_airplay_password(typed)
             chip("nvs", "saved the home's AirPlay password for other HomePods")
         chip("pair", "paired; long-term keys saved to flash")
-    entry["room"] = (body.get("room") or entry["room"]).strip()[:24]
+    # The name typed on the phone, cleaned like a rename (any JSON type, control characters gone)
+    typed_name = re.sub(r"[\x00-\x1f\x7f]+", " ", str(body.get("room") or "")).strip()[:24]
+    entry["room"] = typed_name or entry["room"]
+    # Where it is (the setup page suggests the panel's own location) and what it is (from the scan)
+    where = re.sub(r"[\x00-\x1f\x7f]+", " ", str(body.get("location") or "")).strip()[:24]
+    if where:
+        entry["location"] = where
+    if scanned.get("model"):
+        entry["model"] = scanned["model"]
     is_new = store.add_household_speaker(entry)
     first = not panel.configured
-    knob = max(0, min(int(body.get("knob", 0)), len(panel.conf["knobs"]) - 1))
-    store.set_active(panel.id, entry["id"], knob)
-    chip("nvs", f"knob {knob + 1} now controls \"{entry['room']}\" ({entry['driver']})")
-    if first:
-        await panel.connect_all()      # joined Wi-Fi: connect to every speaker in the home
+    # knob: null adds it to the home only (the setup list: add devices one by one, then drop
+    # them on knobs); a number also makes it that knob's device
+    assign = body.get("knob") is not None
+    if assign:
+        try:
+            knob = max(0, min(int(body["knob"]), len(panel.conf["knobs"]) - 1))
+        except (TypeError, ValueError):
+            return web.json_response({"ok": False, "error": "knob: a number, or null"}, status=400)
+        store.set_active(panel.id, entry["id"], knob)
+        chip("nvs", f"knob {knob + 1} now controls \"{entry['room']}\" ({entry['driver']})")
     else:
+        chip("nvs", f"added \"{entry['room']}\" ({entry['driver']}) to the home; on no knob yet")
+    if assign and first:
+        await panel.connect_all()      # joined Wi-Fi: connect to every speaker in the home
+    elif panel.configured:
         await panel.add(entry)
     # Sync: every other set-up panel learns about the new speaker; their own
     # active speaker doesn't change
@@ -826,9 +968,23 @@ async def setup_finish(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "unlock_key": phone_key(app, panel)})
 
 
+def preview_bar(html: str) -> str:
+    """WALLVOL_PREVIEW="branch web-demo" puts an orange bar on every page, so a
+    preview of work in progress is never mistaken for main."""
+    label = os.environ.get("WALLVOL_PREVIEW")
+    if not label:
+        return html
+    bar = ('<div style="background:#ff9f0a;color:#000;border-radius:6px;margin:-24px auto 0;'
+           'font:600 13px/1.4 -apple-system,system-ui,sans-serif;text-align:center;padding:6px 12px">'
+           f'PREVIEW: {html_escape(label)}. Not main.</div>')
+    return html.replace("<body>", "<body>\n" + bar, 1)
+
+
 def page(name: str):
     async def handler(request: web.Request) -> web.Response:
         html = (WEB / name).read_text()
+        if name == "index.html":
+            html = preview_bar(html)
         app = request.app
         # The API token goes only into pages loaded from this computer, or by a
         # phone that came through the setup QR link (which carries ?t=)
@@ -840,9 +996,52 @@ def page(name: str):
     return handler
 
 
+async def to_local(request: web.Request) -> web.Response:
+    """/ is the real thing, on this network: /local. The web demo is at /web/."""
+    raise web.HTTPFound("/local" + (f"?{request.query_string}" if request.query_string else ""))
+
+
+async def web_demo_slash(request: web.Request) -> web.Response:
+    raise web.HTTPFound("/web/")   # its links are relative to the folder
+
+
+async def web_demo(request: web.Request) -> web.StreamResponse:
+    """/web/: the web demo, the same pages as on wip.computer (wallvol/webdemo.py):
+    virtual.js answers the API inside the browser, with the demo devices only.
+    Never gets the API token, and nothing it does reaches this server's API."""
+    path = request.match_info["path"] or "index.html"
+    no_store = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+    if path in webdemo.PAGES:
+        html = webdemo.build_page(path)
+        return web.Response(text=preview_bar(html) if path == "index.html" else html,
+                            content_type="text/html", headers=no_store)
+    if path in ("virtual.js", "panel-logic.js"):
+        return web.FileResponse(WEB / path, headers=no_store)
+    if path.startswith("vendor/") and path.removeprefix("vendor/") in webdemo.vendor_files():
+        return web.FileResponse(webdemo.VENDOR / path.removeprefix("vendor/"))
+    if path == "plugins.json":
+        return web.Response(text=plugins.plugins_json(), content_type="application/json", headers=no_store)
+    if path == "hardware/viewer.html" and (webdemo.HARDWARE / "viewer.html").is_file():
+        return web.Response(text=webdemo.viewer_html(), content_type="text/html", headers=no_store)
+    if path.startswith("hardware/models/") and webdemo.HARDWARE.is_dir():
+        if path.removeprefix("hardware/models/") in webdemo.model_files():
+            return web.FileResponse(webdemo.HARDWARE / "models" / path.removeprefix("hardware/models/"))
+    raise web.HTTPNotFound()
+
+
 async def api_js(request: web.Request) -> web.FileResponse:
     """The pages' shared fetch wrapper (adds the token; not under /api/, so no token needed)."""
     return web.FileResponse(WEB / "api.js", headers={"Cache-Control": "no-store"})
+
+
+async def plugins_json(request: web.Request) -> web.Response:
+    """The Plugins tab's list, read from the drivers' PLUGIN dicts (public: what the panel supports)."""
+    return web.Response(text=plugins.plugins_json(), content_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+async def panel_logic_js(request: web.Request) -> web.FileResponse:
+    """The panel's rules (shared with the firmware's tests; see that file)."""
+    return web.FileResponse(WEB / "panel-logic.js", headers={"Cache-Control": "no-store"})
 
 
 async def start_matter_bridge(app: web.Application) -> None:
@@ -875,6 +1074,7 @@ async def start_matter_bridge(app: web.Application) -> None:
 
 
 async def on_startup(app: web.Application) -> None:
+    sim.PLUGGED.update(app["store"].demo_plugged)
     await start_matter_bridge(app)
     for panel_conf in app["store"].panels:
         await add_live_panel(app, panel_conf)
@@ -894,7 +1094,7 @@ def make_app(store, setup_url: str, port: int = 8080, lan: Optional[str] = None,
     reached by, if that's a specific address (both are allowed host names)."""
     token = token or secrets.token_urlsafe(24)
     own = {a for a in (lan, host) if a and a not in ("0.0.0.0", "::", "127.0.0.1", "localhost", "::1")}
-    app = web.Application(middlewares=[security_middleware(allowed_hosts(port, own), token)])
+    app = web.Application(middlewares=[security_middleware(allowed_hosts(port, own), token), lock_middleware])
     app["store"] = store
     app["panels"] = {}
     app["setup_url"] = setup_url
@@ -902,18 +1102,25 @@ def make_app(store, setup_url: str, port: int = 8080, lan: Optional[str] = None,
     # For curl and scripts on this computer (credentials/ is private and gitignored)
     folder = store.home / "credentials"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "api-token").write_text(token + "\n")
-    os.chmod(folder / "api-token", 0o600)
+    write_private(folder / "api-token", token + "\n")
     r = app.router
-    r.add_get("/", page("index.html"))
+    r.add_get("/", to_local)
+    r.add_get("/local", page("index.html"))
+    r.add_get("/web", web_demo_slash)
+    r.add_get("/web/{path:.*}", web_demo)
     r.add_get("/setup", page("setup.html"))
     r.add_get("/unlock", page("unlock.html"))
     r.add_get("/api.js", api_js)
+    r.add_get("/panel-logic.js", panel_logic_js)
+    r.add_get("/plugins.json", plugins_json)
+    r.add_static("/vendor", WEB / "vendor")      # three.js and qrcode.js: no CDN, works offline
     r.add_get("/api/panels", list_panels)
     r.add_post("/api/panels", create_panel)
     r.add_post("/api/start-over", start_over)
     r.add_post("/api/units", set_units)
     r.add_post("/api/devices/{did}/rename", rename_device)
+    r.add_get("/api/demo", demo_devices)
+    r.add_post("/api/demo/{did}", plug_demo)
     r.add_get("/api/panels/{pid}", panel_state)
     r.add_delete("/api/panels/{pid}", delete_panel)
     r.add_post("/api/panels/{pid}/volume", set_volume)
@@ -924,6 +1131,7 @@ def make_app(store, setup_url: str, port: int = 8080, lan: Optional[str] = None,
     r.add_post("/api/panels/{pid}/lock", set_lock)
     r.add_post("/api/panels/{pid}/screen", set_screen)
     r.add_post("/api/panels/{pid}/auto-update", set_auto_update)
+    r.add_post("/api/panels/{pid}/name", set_panel_name)
     r.add_post("/api/panels/{pid}/unlock", unlock)
     r.add_post("/api/panels/{pid}/unlock-code", unlock_code)
     r.add_post("/api/panels/{pid}/set-code", set_code)
@@ -947,7 +1155,10 @@ def serve(store, host: str, port: int, lan: bool) -> None:
     shown = lan_ip() if lan else host
     setup_url = f"http://{shown}:{port}/setup"
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    print(f"Panels: http://{shown}:{port}/")
+    print(f"Panels: http://{shown}:{port}/local   (web demo: http://{shown}:{port}/web/)")
     print(f"Setup:  {setup_url}" + ("" if lan else "   (add --lan to open it from your phone)"))
+    if lan:
+        print("Note:   --lan is plain HTTP: logins typed in setup cross your Wi-Fi unencrypted."
+              " Use it on a network you trust, and stop it after setup (SECURITY.md).")
     web.run_app(make_app(store, setup_url, port, shown if lan else None, host=host),
                 host=bind, port=port, print=None)

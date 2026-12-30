@@ -18,6 +18,12 @@ dependencies = [
   "paho-mqtt>=2.1",   # Traeger status stream
 ]
 
+# uv: `uv sync` installs these too; `uv run --no-dev` (run.sh) skips them
+[dependency-groups]
+dev = [
+  "playwright>=1.48",   # tests/e2e_test.py
+]
+
 [project.scripts]
 wallvol = "wallvol.cli:main"
 
@@ -25,4 +31,4 @@ wallvol = "wallvol.cli:main"
 include = ["wallvol*"]
 
 [tool.setuptools.package-data]
-wallvol = ["web/*"]
+wallvol = ["web/*", "web/vendor/*", "web/vendor/three/*", "web/vendor/three/addons/*/*"]

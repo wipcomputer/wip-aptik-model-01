@@ -1,424 +1,865 @@
 {
   "1": {
-    "plate_width": 114.3,
+    "plate_width": 115.9,
     "parts": [
       {
         "file": "1k-box.stl",
         "name": "box",
-        "label": "Electrical box (2-gang old-work)",
+        "label": "Electrical box, 2-gang old-work (Carlon B225R or similar)",
         "color": "#9aa0a6",
-        "explode": -70,
-        "printed": false
+        "explode": -80,
+        "made": false
       },
       {
         "file": "1k-plate.stl",
         "name": "plate",
-        "label": "Decora wall plate (any brand)",
-        "color": "#c9ccd0",
+        "label": "Decora wall plate, 2-gang (Leviton 80409 or any brand)",
+        "color": "#b9bdc2",
         "explode": 70,
-        "printed": false
+        "made": false
       },
       {
         "file": "1k-knob1-strap.stl",
         "name": "knob1-strap",
-        "label": "Knob 1: printed strap",
+        "label": "Knob 1: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "1k-knob1-bracket.stl",
-        "name": "knob1-bracket",
-        "label": "Knob 1: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "1k-knob1-encoder.stl",
         "name": "knob1-encoder",
-        "label": "Knob 1: rotary encoder (PEC11R)",
+        "label": "Knob 1: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "1k-knob1-face.stl",
         "name": "knob1-face",
-        "label": "Knob 1: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 1: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "1k-knob1-knob.stl",
         "name": "knob1-knob",
-        "label": "Knob 1: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 1: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "1k-knob1-wires.stl",
+        "name": "knob1-wires",
+        "label": "Knob 1: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "1k-knob1-boxscrews.stl",
+        "name": "knob1-boxscrews",
+        "label": "Knob 1: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "1k-knob1-nut.stl",
+        "name": "knob1-nut",
+        "label": "Knob 1: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "1k-screen-strap.stl",
         "name": "screen-strap",
-        "label": "Screen: printed strap",
-        "color": "#30343a",
+        "label": "Screen: strap",
+        "color": "#141516",
         "explode": 0,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "1k-screen-housing.stl",
-        "name": "screen-housing",
-        "label": "Screen: printed board housing",
-        "color": "#30343a",
+        "file": "1k-screen-pads.stl",
+        "name": "screen-pads",
+        "label": "Screen: 1 mm foam tape pads",
+        "color": "#3a3d42",
+        "explode": -18,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "1k-screen-display.stl",
+        "name": "screen-display",
+        "label": "Screen: Newhaven 2.9\" touch display (NHD-2.9-376960AF-ASXP-CTP)",
+        "color": "#050505",
+        "explode": 10,
+        "made": false
+      },
+      {
+        "file": "1k-screen-ribbon.stl",
+        "name": "screen-ribbon",
+        "label": "Screen: the display's ribbon",
+        "color": "#c8962e",
+        "explode": -20,
+        "made": false,
+        "part_of": "screen-display"
+      },
+      {
+        "file": "1k-screen-glass.stl",
+        "name": "screen-glass",
+        "label": "Screen: smoked acrylic cover, cut to the opening",
+        "color": "#0a0a0b",
+        "explode": 30,
+        "made": true,
+        "process": "laser-cut acrylic"
+      },
+      {
+        "file": "1k-screen-adapter.stl",
+        "name": "screen-adapter",
+        "label": "Screen: 40-pin 0.5 mm FPC to 2.54 mm adapter board",
+        "color": "#1f4f8f",
+        "explode": -34,
+        "made": false
+      },
+      {
+        "file": "1k-screen-wires.stl",
+        "name": "screen-wires",
+        "label": "Screen: jumper wires (female-to-male), adapter to expansion board",
+        "color": "#3d7bd9",
+        "explode": -42,
+        "made": false,
+        "qty": 20
+      },
+      {
+        "file": "1k-screen-backlight.stl",
+        "name": "screen-backlight",
+        "label": "Screen: backlight driver, constant-current LED (6 V, 100 mA)",
+        "color": "#7a3fa0",
+        "explode": -36,
+        "made": false
+      },
+      {
+        "file": "1k-bracket.stl",
+        "name": "bracket",
+        "label": "Bracket (across the panel)",
+        "color": "#141516",
         "explode": -30,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "1k-screen-board.stl",
-        "name": "screen-board",
-        "label": "Screen: Waveshare ESP32-S3 1.9\" board",
-        "color": "#1f6f4a",
-        "explode": -16,
-        "printed": false
+        "file": "1k-inserts.stl",
+        "name": "inserts",
+        "label": "M2.5 brass heat-set inserts, in the bracket",
+        "color": "#c9a227",
+        "explode": -26,
+        "made": false,
+        "qty": 12
       },
       {
-        "file": "1k-screen-face.stl",
-        "name": "screen-face",
-        "label": "Screen: printed face",
-        "color": "#e6e7e9",
-        "explode": 22,
-        "printed": true
+        "file": "1k-bracketscrews.stl",
+        "name": "bracketscrews",
+        "label": "M2.5 \u00d7 6 mm screws, straps to bracket (from the front, under the plate)",
+        "color": "#8c9096",
+        "explode": 4,
+        "made": false,
+        "qty": 8
       },
       {
-        "file": "1k-screen-acrylic.stl",
-        "name": "screen-acrylic",
-        "label": "Screen: black acrylic cover (laser cut)",
-        "color": "#0b0b0b",
-        "explode": 44,
-        "printed": true
+        "file": "1k-standoffs.stl",
+        "name": "standoffs",
+        "label": "M2.5 \u00d7 16 mm male-female standoffs (Keystone or RAF, US-made)",
+        "color": "#a8acb2",
+        "explode": -44,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "1k-carrier.stl",
+        "name": "carrier",
+        "label": "44-pin screw-terminal expansion board for the DevKitC-1 (about 80 \u00d7 58 mm)",
+        "color": "#2f6b3a",
+        "explode": -52,
+        "made": false
+      },
+      {
+        "file": "1k-carrierscrews.stl",
+        "name": "carrierscrews",
+        "label": "M2.5 \u00d7 5 mm screws, expansion board to standoffs",
+        "color": "#8c9096",
+        "explode": -58,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "1k-devkit.stl",
+        "name": "devkit",
+        "label": "Espressif ESP32-S3-DevKitC-1-N16R8",
+        "color": "#1a1c20",
+        "explode": -48,
+        "made": false
+      },
+      {
+        "file": "1k-cable.stl",
+        "name": "cable",
+        "label": "Right-angle Micro-USB cable",
+        "color": "#2b2d31",
+        "explode": -64,
+        "made": false
+      },
+      {
+        "file": "1k-platescrews.stl",
+        "name": "platescrews",
+        "label": "Wall plate screws, #6-32 \u00d7 3/8\" (usually with the plate)",
+        "color": "#8c9096",
+        "explode": 76,
+        "made": false,
+        "qty": 4
       }
     ]
   },
   "2": {
-    "plate_width": 160.3,
+    "plate_width": 161.94,
     "parts": [
       {
         "file": "2k-box.stl",
         "name": "box",
-        "label": "Electrical box (2-gang old-work)",
+        "label": "Electrical box, 3-gang old-work (Carlon B225R or similar)",
         "color": "#9aa0a6",
-        "explode": -70,
-        "printed": false
+        "explode": -80,
+        "made": false
       },
       {
         "file": "2k-plate.stl",
         "name": "plate",
-        "label": "Decora wall plate (any brand)",
-        "color": "#c9ccd0",
+        "label": "Decora wall plate, 3-gang (Leviton 80409 or any brand)",
+        "color": "#b9bdc2",
         "explode": 70,
-        "printed": false
+        "made": false
       },
       {
         "file": "2k-knob1-strap.stl",
         "name": "knob1-strap",
-        "label": "Knob 1: printed strap",
+        "label": "Knob 1: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "2k-knob1-bracket.stl",
-        "name": "knob1-bracket",
-        "label": "Knob 1: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "2k-knob1-encoder.stl",
         "name": "knob1-encoder",
-        "label": "Knob 1: rotary encoder (PEC11R)",
+        "label": "Knob 1: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "2k-knob1-face.stl",
         "name": "knob1-face",
-        "label": "Knob 1: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 1: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "2k-knob1-knob.stl",
         "name": "knob1-knob",
-        "label": "Knob 1: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 1: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "2k-knob1-wires.stl",
+        "name": "knob1-wires",
+        "label": "Knob 1: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "2k-knob1-boxscrews.stl",
+        "name": "knob1-boxscrews",
+        "label": "Knob 1: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "2k-knob1-nut.stl",
+        "name": "knob1-nut",
+        "label": "Knob 1: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "2k-knob2-strap.stl",
         "name": "knob2-strap",
-        "label": "Knob 2: printed strap",
+        "label": "Knob 2: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "2k-knob2-bracket.stl",
-        "name": "knob2-bracket",
-        "label": "Knob 2: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "2k-knob2-encoder.stl",
         "name": "knob2-encoder",
-        "label": "Knob 2: rotary encoder (PEC11R)",
+        "label": "Knob 2: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "2k-knob2-face.stl",
         "name": "knob2-face",
-        "label": "Knob 2: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 2: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "2k-knob2-knob.stl",
         "name": "knob2-knob",
-        "label": "Knob 2: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 2: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "2k-knob2-wires.stl",
+        "name": "knob2-wires",
+        "label": "Knob 2: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "2k-knob2-boxscrews.stl",
+        "name": "knob2-boxscrews",
+        "label": "Knob 2: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "2k-knob2-nut.stl",
+        "name": "knob2-nut",
+        "label": "Knob 2: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "2k-screen-strap.stl",
         "name": "screen-strap",
-        "label": "Screen: printed strap",
-        "color": "#30343a",
+        "label": "Screen: strap",
+        "color": "#141516",
         "explode": 0,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "2k-screen-housing.stl",
-        "name": "screen-housing",
-        "label": "Screen: printed board housing",
-        "color": "#30343a",
+        "file": "2k-screen-pads.stl",
+        "name": "screen-pads",
+        "label": "Screen: 1 mm foam tape pads",
+        "color": "#3a3d42",
+        "explode": -18,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "2k-screen-display.stl",
+        "name": "screen-display",
+        "label": "Screen: Newhaven 2.9\" touch display (NHD-2.9-376960AF-ASXP-CTP)",
+        "color": "#050505",
+        "explode": 10,
+        "made": false
+      },
+      {
+        "file": "2k-screen-ribbon.stl",
+        "name": "screen-ribbon",
+        "label": "Screen: the display's ribbon",
+        "color": "#c8962e",
+        "explode": -20,
+        "made": false,
+        "part_of": "screen-display"
+      },
+      {
+        "file": "2k-screen-glass.stl",
+        "name": "screen-glass",
+        "label": "Screen: smoked acrylic cover, cut to the opening",
+        "color": "#0a0a0b",
+        "explode": 30,
+        "made": true,
+        "process": "laser-cut acrylic"
+      },
+      {
+        "file": "2k-screen-adapter.stl",
+        "name": "screen-adapter",
+        "label": "Screen: 40-pin 0.5 mm FPC to 2.54 mm adapter board",
+        "color": "#1f4f8f",
+        "explode": -34,
+        "made": false
+      },
+      {
+        "file": "2k-screen-wires.stl",
+        "name": "screen-wires",
+        "label": "Screen: jumper wires (female-to-male), adapter to expansion board",
+        "color": "#3d7bd9",
+        "explode": -42,
+        "made": false,
+        "qty": 20
+      },
+      {
+        "file": "2k-screen-backlight.stl",
+        "name": "screen-backlight",
+        "label": "Screen: backlight driver, constant-current LED (6 V, 100 mA)",
+        "color": "#7a3fa0",
+        "explode": -36,
+        "made": false
+      },
+      {
+        "file": "2k-bracket.stl",
+        "name": "bracket",
+        "label": "Bracket (across the panel)",
+        "color": "#141516",
         "explode": -30,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "2k-screen-board.stl",
-        "name": "screen-board",
-        "label": "Screen: Waveshare ESP32-S3 1.9\" board",
-        "color": "#1f6f4a",
-        "explode": -16,
-        "printed": false
+        "file": "2k-inserts.stl",
+        "name": "inserts",
+        "label": "M2.5 brass heat-set inserts, in the bracket",
+        "color": "#c9a227",
+        "explode": -26,
+        "made": false,
+        "qty": 16
       },
       {
-        "file": "2k-screen-face.stl",
-        "name": "screen-face",
-        "label": "Screen: printed face",
-        "color": "#e6e7e9",
-        "explode": 22,
-        "printed": true
+        "file": "2k-bracketscrews.stl",
+        "name": "bracketscrews",
+        "label": "M2.5 \u00d7 6 mm screws, straps to bracket (from the front, under the plate)",
+        "color": "#8c9096",
+        "explode": 4,
+        "made": false,
+        "qty": 12
       },
       {
-        "file": "2k-screen-acrylic.stl",
-        "name": "screen-acrylic",
-        "label": "Screen: black acrylic cover (laser cut)",
-        "color": "#0b0b0b",
-        "explode": 44,
-        "printed": true
+        "file": "2k-standoffs.stl",
+        "name": "standoffs",
+        "label": "M2.5 \u00d7 16 mm male-female standoffs (Keystone or RAF, US-made)",
+        "color": "#a8acb2",
+        "explode": -44,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "2k-carrier.stl",
+        "name": "carrier",
+        "label": "44-pin screw-terminal expansion board for the DevKitC-1 (about 80 \u00d7 58 mm)",
+        "color": "#2f6b3a",
+        "explode": -52,
+        "made": false
+      },
+      {
+        "file": "2k-carrierscrews.stl",
+        "name": "carrierscrews",
+        "label": "M2.5 \u00d7 5 mm screws, expansion board to standoffs",
+        "color": "#8c9096",
+        "explode": -58,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "2k-devkit.stl",
+        "name": "devkit",
+        "label": "Espressif ESP32-S3-DevKitC-1-N16R8",
+        "color": "#1a1c20",
+        "explode": -48,
+        "made": false
+      },
+      {
+        "file": "2k-cable.stl",
+        "name": "cable",
+        "label": "Right-angle Micro-USB cable",
+        "color": "#2b2d31",
+        "explode": -64,
+        "made": false
+      },
+      {
+        "file": "2k-platescrews.stl",
+        "name": "platescrews",
+        "label": "Wall plate screws, #6-32 \u00d7 3/8\" (usually with the plate)",
+        "color": "#8c9096",
+        "explode": 76,
+        "made": false,
+        "qty": 6
       }
     ]
   },
   "3": {
-    "plate_width": 206.4,
+    "plate_width": 207.98000000000002,
     "parts": [
       {
         "file": "3k-box.stl",
         "name": "box",
-        "label": "Electrical box (2-gang old-work)",
+        "label": "Electrical box, 4-gang old-work (Carlon B225R or similar)",
         "color": "#9aa0a6",
-        "explode": -70,
-        "printed": false
+        "explode": -80,
+        "made": false
       },
       {
         "file": "3k-plate.stl",
         "name": "plate",
-        "label": "Decora wall plate (any brand)",
-        "color": "#c9ccd0",
+        "label": "Decora wall plate, 4-gang (Leviton 80409 or any brand)",
+        "color": "#b9bdc2",
         "explode": 70,
-        "printed": false
+        "made": false
       },
       {
         "file": "3k-knob1-strap.stl",
         "name": "knob1-strap",
-        "label": "Knob 1: printed strap",
+        "label": "Knob 1: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "3k-knob1-bracket.stl",
-        "name": "knob1-bracket",
-        "label": "Knob 1: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "3k-knob1-encoder.stl",
         "name": "knob1-encoder",
-        "label": "Knob 1: rotary encoder (PEC11R)",
+        "label": "Knob 1: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "3k-knob1-face.stl",
         "name": "knob1-face",
-        "label": "Knob 1: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 1: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "3k-knob1-knob.stl",
         "name": "knob1-knob",
-        "label": "Knob 1: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 1: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "3k-knob1-wires.stl",
+        "name": "knob1-wires",
+        "label": "Knob 1: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "3k-knob1-boxscrews.stl",
+        "name": "knob1-boxscrews",
+        "label": "Knob 1: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "3k-knob1-nut.stl",
+        "name": "knob1-nut",
+        "label": "Knob 1: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "3k-knob2-strap.stl",
         "name": "knob2-strap",
-        "label": "Knob 2: printed strap",
+        "label": "Knob 2: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "3k-knob2-bracket.stl",
-        "name": "knob2-bracket",
-        "label": "Knob 2: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "3k-knob2-encoder.stl",
         "name": "knob2-encoder",
-        "label": "Knob 2: rotary encoder (PEC11R)",
+        "label": "Knob 2: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "3k-knob2-face.stl",
         "name": "knob2-face",
-        "label": "Knob 2: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 2: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "3k-knob2-knob.stl",
         "name": "knob2-knob",
-        "label": "Knob 2: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 2: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "3k-knob2-wires.stl",
+        "name": "knob2-wires",
+        "label": "Knob 2: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "3k-knob2-boxscrews.stl",
+        "name": "knob2-boxscrews",
+        "label": "Knob 2: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "3k-knob2-nut.stl",
+        "name": "knob2-nut",
+        "label": "Knob 2: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "3k-knob3-strap.stl",
         "name": "knob3-strap",
-        "label": "Knob 3: printed strap",
+        "label": "Knob 3: strap",
         "color": "#30343a",
         "explode": 0,
-        "printed": true
-      },
-      {
-        "file": "3k-knob3-bracket.stl",
-        "name": "knob3-bracket",
-        "label": "Knob 3: printed encoder bracket",
-        "color": "#30343a",
-        "explode": -14,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
         "file": "3k-knob3-encoder.stl",
         "name": "knob3-encoder",
-        "label": "Knob 3: rotary encoder (PEC11R)",
+        "label": "Knob 3: rotary encoder, Bourns PEC11R-4215F-S0024",
         "color": "#b08d57",
-        "explode": -28,
-        "printed": false
+        "explode": -12,
+        "made": false
       },
       {
         "file": "3k-knob3-face.stl",
         "name": "knob3-face",
-        "label": "Knob 3: printed face",
-        "color": "#e6e7e9",
+        "label": "Knob 3: face",
+        "color": "#b9bdc2",
         "explode": 22,
-        "printed": true
+        "made": true,
+        "process": "CNC-milled aluminium, or printed"
       },
       {
         "file": "3k-knob3-knob.stl",
         "name": "knob3-knob",
-        "label": "Knob 3: knob cap",
-        "color": "#d7dadd",
+        "label": "Knob 3: knob, Kilo OEDNI-90 (knurled, 6 mm)",
+        "color": "#7d828a",
         "explode": 92,
-        "printed": false
+        "made": false
+      },
+      {
+        "file": "3k-knob3-wires.stl",
+        "name": "knob3-wires",
+        "label": "Knob 3: jumper wires (female-to-male), encoder to terminals",
+        "color": "#c2402f",
+        "explode": -40,
+        "made": false,
+        "qty": 5
+      },
+      {
+        "file": "3k-knob3-boxscrews.stl",
+        "name": "knob3-boxscrews",
+        "label": "Knob 3: #6-32 \u00d7 1\" screws, strap to box",
+        "color": "#8c9096",
+        "explode": 8,
+        "made": false,
+        "qty": 2
+      },
+      {
+        "file": "3k-knob3-nut.stl",
+        "name": "knob3-nut",
+        "label": "Knob 3: M7 nut and washer (with the encoder)",
+        "color": "#8c9096",
+        "explode": 60,
+        "made": false
       },
       {
         "file": "3k-screen-strap.stl",
         "name": "screen-strap",
-        "label": "Screen: printed strap",
-        "color": "#30343a",
+        "label": "Screen: strap",
+        "color": "#141516",
         "explode": 0,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "3k-screen-housing.stl",
-        "name": "screen-housing",
-        "label": "Screen: printed board housing",
-        "color": "#30343a",
+        "file": "3k-screen-pads.stl",
+        "name": "screen-pads",
+        "label": "Screen: 1 mm foam tape pads",
+        "color": "#3a3d42",
+        "explode": -18,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "3k-screen-display.stl",
+        "name": "screen-display",
+        "label": "Screen: Newhaven 2.9\" touch display (NHD-2.9-376960AF-ASXP-CTP)",
+        "color": "#050505",
+        "explode": 10,
+        "made": false
+      },
+      {
+        "file": "3k-screen-ribbon.stl",
+        "name": "screen-ribbon",
+        "label": "Screen: the display's ribbon",
+        "color": "#c8962e",
+        "explode": -20,
+        "made": false,
+        "part_of": "screen-display"
+      },
+      {
+        "file": "3k-screen-glass.stl",
+        "name": "screen-glass",
+        "label": "Screen: smoked acrylic cover, cut to the opening",
+        "color": "#0a0a0b",
+        "explode": 30,
+        "made": true,
+        "process": "laser-cut acrylic"
+      },
+      {
+        "file": "3k-screen-adapter.stl",
+        "name": "screen-adapter",
+        "label": "Screen: 40-pin 0.5 mm FPC to 2.54 mm adapter board",
+        "color": "#1f4f8f",
+        "explode": -34,
+        "made": false
+      },
+      {
+        "file": "3k-screen-wires.stl",
+        "name": "screen-wires",
+        "label": "Screen: jumper wires (female-to-male), adapter to expansion board",
+        "color": "#3d7bd9",
+        "explode": -42,
+        "made": false,
+        "qty": 20
+      },
+      {
+        "file": "3k-screen-backlight.stl",
+        "name": "screen-backlight",
+        "label": "Screen: backlight driver, constant-current LED (6 V, 100 mA)",
+        "color": "#7a3fa0",
+        "explode": -36,
+        "made": false
+      },
+      {
+        "file": "3k-bracket.stl",
+        "name": "bracket",
+        "label": "Bracket (across the panel)",
+        "color": "#141516",
         "explode": -30,
-        "printed": true
+        "made": true,
+        "process": "laser-cut Delrin, or printed"
       },
       {
-        "file": "3k-screen-board.stl",
-        "name": "screen-board",
-        "label": "Screen: Waveshare ESP32-S3 1.9\" board",
-        "color": "#1f6f4a",
-        "explode": -16,
-        "printed": false
+        "file": "3k-inserts.stl",
+        "name": "inserts",
+        "label": "M2.5 brass heat-set inserts, in the bracket",
+        "color": "#c9a227",
+        "explode": -26,
+        "made": false,
+        "qty": 20
       },
       {
-        "file": "3k-screen-face.stl",
-        "name": "screen-face",
-        "label": "Screen: printed face",
-        "color": "#e6e7e9",
-        "explode": 22,
-        "printed": true
+        "file": "3k-bracketscrews.stl",
+        "name": "bracketscrews",
+        "label": "M2.5 \u00d7 6 mm screws, straps to bracket (from the front, under the plate)",
+        "color": "#8c9096",
+        "explode": 4,
+        "made": false,
+        "qty": 16
       },
       {
-        "file": "3k-screen-acrylic.stl",
-        "name": "screen-acrylic",
-        "label": "Screen: black acrylic cover (laser cut)",
-        "color": "#0b0b0b",
-        "explode": 44,
-        "printed": true
+        "file": "3k-standoffs.stl",
+        "name": "standoffs",
+        "label": "M2.5 \u00d7 16 mm male-female standoffs (Keystone or RAF, US-made)",
+        "color": "#a8acb2",
+        "explode": -44,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "3k-carrier.stl",
+        "name": "carrier",
+        "label": "44-pin screw-terminal expansion board for the DevKitC-1 (about 80 \u00d7 58 mm)",
+        "color": "#2f6b3a",
+        "explode": -52,
+        "made": false
+      },
+      {
+        "file": "3k-carrierscrews.stl",
+        "name": "carrierscrews",
+        "label": "M2.5 \u00d7 5 mm screws, expansion board to standoffs",
+        "color": "#8c9096",
+        "explode": -58,
+        "made": false,
+        "qty": 4
+      },
+      {
+        "file": "3k-devkit.stl",
+        "name": "devkit",
+        "label": "Espressif ESP32-S3-DevKitC-1-N16R8",
+        "color": "#1a1c20",
+        "explode": -48,
+        "made": false
+      },
+      {
+        "file": "3k-cable.stl",
+        "name": "cable",
+        "label": "Right-angle Micro-USB cable",
+        "color": "#2b2d31",
+        "explode": -64,
+        "made": false
+      },
+      {
+        "file": "3k-platescrews.stl",
+        "name": "platescrews",
+        "label": "Wall plate screws, #6-32 \u00d7 3/8\" (usually with the plate)",
+        "color": "#8c9096",
+        "explode": 76,
+        "made": false,
+        "qty": 8
       }
     ]
   }

@@ -24,12 +24,13 @@ LOCK_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1
 QR_JS = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
 
 
-DEFAULT_MENU = [("LIVING ROOM", "HomePod", True, True, True), ("DEN", "Syng", True, False, False),
-                ("BEDROOM", "Sonos", False, False, False)]
+DEFAULT_MENU = [("DEN", "HomePod", True, True, True), ("KITCHEN", "HomePod mini", True, False, False),
+                ("BEDROOM", "Sonos Five", False, False, False)]
 
 
-def display(state: str, room: str = "LIVING ROOM", level: int = 42, number: str = "", dots: str = "",
+def display(state: str, room: str = "DEN", sub: str = "HOMEPOD", level: int = 42, number: str = "", dots: str = "",
             menu_items: list = None) -> str:
+    """room: where the device is (its Location); sub: what it is (its model)."""
     """The screen's inner markup, in one of the panel's states."""
     classes = {"idle": "off", "volume": "", "muted": "muted", "locked": "locked",
                "setup": "setup-mode", "add": "setup-mode", "devices": "menu-mode",
@@ -43,10 +44,11 @@ def display(state: str, room: str = "LIVING ROOM", level: int = 42, number: str 
             f'<span class="label">{r}{" ●" if cur else ""}<small>{b}</small></span></li>'
             for r, b, on, hl, cur in (menu_items or DEFAULT_MENU))
         menu = lis + '<li class="add"><span class="label">+ Add device</span></li>'
-    title = "ADD DEVICE" if state == "add" else "SET UP"
+    title = "Add Device" if state == "add" else "Hello."
     return f"""
       <div class="display {classes}">
         <div class="room">{room}</div>
+        <div class="roomsub">{sub}</div>
         <div class="kdots">{dots}</div>
         <div class="track"><div class="fill" style="height:{fill}%"></div></div>
         <div class="number">{number or level}</div>
@@ -54,7 +56,7 @@ def display(state: str, room: str = "LIVING ROOM", level: int = 42, number: str 
         <div class="lock">{LOCK_SVG}<span>ENTER CODE</span><span class="or">OR TAP IPHONE</span></div>
         <div class="no-speaker">OFFLINE</div>
         <div class="menu"><div class="title">DEVICES</div><ul>{menu}</ul></div>
-        <div class="setup"><div class="title">{title}</div><div class="qr"></div><div class="hint">SCAN WITH IPHONE</div></div>
+        <div class="setup"><div class="title">{title}</div><div class="qr alive"><canvas></canvas></div><div class="hint">Scan with iPhone</div></div>
       </div>"""
 
 
@@ -78,6 +80,9 @@ def plate(state: str = "volume", knobs: int = 1, **screen) -> str:
   </div>"""
 
 
+DRAW_CODE = ""   # the page's own drawCode(), read from index.html in main()
+
+
 def page(css: str, body: str, extra_css: str = "") -> str:
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap">
@@ -89,8 +94,15 @@ def page(css: str, body: str, extra_css: str = "") -> str:
 </style></head><body>{body}
 <script src="{QR_JS}"></script>
 <script>
-  document.querySelectorAll('.qr').forEach(el => new QRCode(el, {{ text: 'https://github.com/', width: 256, height: 256,
-    colorDark: '#0a0a0a', colorLight: '#f4f4f2', correctLevel: QRCode.CorrectLevel.M }}));
+  // the setup code drawn the way the panel draws it: light dots on the black glass
+  let qrModel = new QRCode(document.createElement('div'), {{ text: 'https://wip.computer/', width: 64, height: 64,
+    correctLevel: QRCode.CorrectLevel.M }})._oQRCode;
+  {DRAW_CODE}
+  document.querySelectorAll('.qr canvas').forEach(c => {{
+    const size = Math.round(c.parentElement.clientWidth * 2);
+    c.width = c.height = size;
+    drawCode(c.getContext('2d'), size / 2, size * 0.8);
+  }});
 </script></body></html>"""
 
 
@@ -98,7 +110,7 @@ def front(css: str) -> str:
     body = f"""
 <div class="shot">
   {plate("volume")}
-  <div class="caption"><b>MODEL 01</b>SCREEN + ENCODER · STAINLESS TWO-GANG PLATE</div>
+  <div class="caption"><b>APTIK, MODEL 1</b>SCREEN + ENCODER · STAINLESS TWO-GANG PLATE</div>
 </div>"""
     extra = """
   :root { color-scheme: light; }
@@ -110,12 +122,12 @@ def front(css: str) -> str:
 
 def switching(css: str) -> str:
     """One knob, one screen: switching the knob to another device."""
-    menu = [("LIVING ROOM", "HomePod", True, False, True), ("SAUNA", "HUUM", True, True, False),
-            ("OUTSIDE LIGHTS", "Matter plug", True, False, False)]
+    menu = [("DEN", "HomePod", True, False, True), ("SAUNA", "HUUM sauna", True, True, False),
+            ("OUTSIDE LIGHT", "Matter plug", True, False, False)]
     steps = [
-        (plate("volume"), "1 · LIVING ROOM", "Turn the knob: speaker volume"),
+        (plate("volume"), "1 · DEN", "Turn the knob: speaker volume"),
         (plate("devices", menu_items=menu), "2 · TRIPLE-CLICK", "Devices menu: turn, then click"),
-        (plate("volume", room="SAUNA", level=82, number='185<span class="unit">°</span>'),
+        (plate("volume", room="SAUNA", sub="HUUM SAUNA", level=82, number='185<span class="unit">°</span>'),
          "3 · SAUNA", "Same knob, now the sauna's temperature"),
     ]
     cells = "".join(f"""
@@ -142,9 +154,9 @@ def switching(css: str) -> str:
 def multi(css: str) -> str:
     body = f"""
 <div class="shot">
-  {plate("volume", knobs=3, room="SAUNA", level=82, number='185<span class="unit">°</span>',
+  {plate("volume", knobs=3, room="SAUNA", sub="HUUM SAUNA", level=82, number='185<span class="unit">°</span>',
          dots='KNOB 2')}
-  <div class="caption"><b>MODEL 01 · 3 KNOBS</b>LIVING ROOM · SAUNA · OUTSIDE LIGHT, ONE SCREEN</div>
+  <div class="caption"><b>APTIK, MODEL 1 · 3 KNOBS</b>DEN · SAUNA · OUTSIDE LIGHT, ONE SCREEN</div>
 </div>"""
     extra = """
   .shot { width: 1600px; height: 1000px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 60px; }
@@ -158,9 +170,9 @@ def states(css: str) -> str:
              ("volume", "02 VOLUME", "Bar tracks the knob · tap or slide it"),
              ("muted", "03 MUTED", "Red circle · level remembered"),
              ("locked", "04 LOCKED", "Hold to lock · code or iPhone to unlock"),
-             ("setup", "05 SETUP", "Scan to set up the panel"),
+             ("setup", "05 SETUP", "Hello, in many languages · scan to set up"),
              ("devices", "06 DEVICES", "Triple-push the knob · pick a speaker"),
-             ("add", "ADD DEVICE", "Add a speaker from the menu"),
+             ("add", "ADD DEVICE", "A knob with no device yet"),
              ("offline", "OFFLINE", "Active speaker unreachable")]
     cells = "".join(f"""
     <figure>
@@ -203,6 +215,8 @@ def main() -> None:
     args = parser.parse_args()
     index = (ROOT / "wallvol" / "web" / "index.html").read_text()
     css = re.search(r"<style>(.*?)</style>", index, re.S).group(1)
+    global DRAW_CODE
+    DRAW_CODE = re.search(r"function drawCode\(.*?\n}\n", index, re.S).group(0)
     OUT.mkdir(parents=True, exist_ok=True)
     shoot(args.chrome, front(css), OUT / "panel-front.png", (1200, 1200))
     shoot(args.chrome, states(css), OUT / "screen-states.png", (2000, 1300))

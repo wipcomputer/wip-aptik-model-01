@@ -11,6 +11,18 @@ way down, or the mute circle) turns the sauna off.
 Safety: like the HUUM app, starting is refused while the sauna door is open.
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "HUUM sauna",
+    "controls": "The sauna's target temperature; hold to start or stop it.",
+    "models": ["HUUM heaters with Wi-Fi"],
+    "connects": "Sign in with your HUUM app account.",
+    "status": "Included",
+    "official": False,          # an official, published API (or an open standard), or a workaround
+    "api": "Workaround: the HUUM app's cloud API.",
+}
+
+
 from typing import Any, Optional
 
 import aiohttp

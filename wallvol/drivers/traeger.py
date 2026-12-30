@@ -17,6 +17,18 @@ already cooking. It never ignites, starts or shuts down the grill; level 0 is
 ignored. The screen shows the grill's actual temperature as the reading.
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "Traeger",
+    "controls": "The grill's target temperature.",
+    "models": ["Traeger WiFIRE grills"],
+    "connects": "Sign in with your Traeger app account.",
+    "status": "Included",
+    "official": False,          # an official, published API (or an open standard), or a workaround
+    "api": "Workaround: the Traeger app's cloud API.",
+}
+
+
 import asyncio
 import json
 import ssl
@@ -34,7 +46,12 @@ COGNITO = "https://cognito-idp.us-west-2.amazonaws.com/"
 CLIENT_ID = "4id473dsrcq4kevlgrikukqn2a"   # the Traeger app's; changes occasionally
 API = "https://mobile-iot-api.iot.traegergrills.io"
 MIN_F, MAX_F = 165, 500
-COOKING = range(4, 9)   # system_status values while the grill is running (per the HA integration)
+# system_status (as the Home Assistant integration names them): 2 sleeping, 3 idle,
+# 4 igniting, 5 preheating, 6 manual cook, 7 custom cook, 8 cool down, 9 shut down,
+# 99 offline. The knob adjusts only 4-7: in cool down the owner has turned the grill
+# off, and a new temperature must never heat it again.
+COOKING = range(4, 8)
+COOL_DOWN = 8
 
 
 class TraegerDriver(Driver):
@@ -159,6 +176,8 @@ class TraegerDriver(Driver):
         if not s.get("connected"):
             return {"text": "OFFLINE"}
         reading = {"now": s.get("grill")} if s.get("grill") is not None else {}
+        if s.get("system_status") == COOL_DOWN:
+            reading["text"] = "COOLING DOWN"
         if s.get("probe_con"):
             reading["probe"] = s.get("probe")
         return reading

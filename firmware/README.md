@@ -1,6 +1,6 @@
 # Firmware
 
-ESP-IDF firmware for the panel, targeting the desk prototype in
+ESP-IDF firmware for the panel (Aptik Model 1), targeting the desk prototype in
 [hardware/PARTS.md](../hardware/PARTS.md): a **Waveshare
 ESP32-S3-Touch-LCD-1.9** with one to three EC11-type push encoders.
 
@@ -10,9 +10,10 @@ double-push or tap the circle to mute, hold to lock (unlock with a signed
 iPhone tap), the touch level bar, idle after 6 s, a screen that follows the
 knob in focus, and devices shown as a level, a temperature or ON/OFF.
 
-The demo has moved on since (MENU and Settings, the code keypad, Master
-Volume, sauna start / stop with the timer ring, °F / °C, brightness, Auto
-Update and more). Porting is deferred on purpose: the list is "Firmware to-do"
+The demo has moved on since (MENU from any screen with three clicks, a tap
+to wake or dim, Settings and Names, the code keypad, Master Volume, sauna
+start / stop with the timer ring, °F / °C, brightness, the location over the
+model as the screen's title, Auto Update, the setup screen and more). Porting is deferred on purpose: the list is "Firmware to-do"
 in [docs/STATUS.md](../docs/STATUS.md), and the plan is one C core built for
 the ESP32 and as a WebAssembly simulator for the demo.
 
@@ -33,6 +34,11 @@ the ESP32 and as a WebAssembly simulator for the demo.
 | OTA updates and the Auto Update setting | Partition table ready; updater not started |
 | Matter, Traeger, Master Volume, readings (NOW / PROBE) | Not started |
 
+**The rules to match:** the panel's decision rules are in
+`wallvol/web/panel-logic.js`, with test cases in `tests/vectors/panel_logic.json`
+(what a turn or push does, which screen shows, how a level is shown). The
+firmware's port must pass the same cases; see docs/STATUS.md.
+
 **Pins are unverified.** Waveshare doesn't publish this board's GPIO map in its
 docs. Before wiring, check the schematic or demo code on Waveshare's Resources
 page and set every pin in menuconfig.
@@ -46,7 +52,7 @@ On this project's dev Mac it's in `~/esp/esp-idf`.
 . ~/esp/esp-idf/export.sh
 cd firmware
 idf.py set-target esp32s3        # first time only
-idf.py menuconfig                # Wall Volume Panel → Wi-Fi, Knobs and devices, Pins
+idf.py menuconfig                # Aptik Model 1 → Wi-Fi, Knobs and devices, Pins
 idf.py build
 ```
 
@@ -88,8 +94,20 @@ partitions.csv  two OTA slots
 
 Notes:
 
-- The Syng driver connects without verifying the Cell's certificate
-  (`CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY`): Cells use Syng's private CA. The
-  fix is embedding that CA; the Syng Mac app ships it.
+- Every TLS connection verifies the server; the build never turns the check
+  off. Syng Cells use Syng's private CA, which isn't in the repo (it's Syng's).
+  To use a Cell, save that CA as `main/drivers/syng-ca.pem` (gitignored) before
+  building: it's the last certificate `openssl s_client -connect <cell-ip>:8765
+  -showcerts </dev/null` prints, if the Cell sends its chain, or the one the
+  Syng Mac app ships. Without it the Syng driver logs an error and won't connect.
+- Built before 2026-10-18? An existing `sdkconfig`, made from the old defaults,
+  still has `CONFIG_ESP_TLS_INSECURE` and `CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY`
+  set. Run `idf.py fullclean` and delete `sdkconfig` so it's made again from
+  `sdkconfig.defaults`.
+- These security changes haven't been compiled yet (no ESP-IDF on the Mac they
+  were written on): build once before relying on them.
+- The HUUM login goes in its own setting (*Knob n login*), never in the host,
+  and is never logged. A new unlock key is logged only with
+  *Development: log a newly generated unlock key* on (off by default).
 - The screen uses Montserrat (built into LVGL) until the product font is
   chosen.

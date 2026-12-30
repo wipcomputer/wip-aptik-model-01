@@ -9,6 +9,18 @@ Reading the current volume isn't solved yet (see docs/FINDINGS.md#syng), so
 get_volume returns the last level this driver set, or None before the first set.
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "Syng",
+    "controls": "The volume of one Syng Cell (or a group).",
+    "models": ["Syng Cell Alpha"],
+    "connects": "Found on your Wi-Fi. Nothing to sign in to.",
+    "status": "Included",
+    "official": False,          # an official, published API (or an open standard), or a workaround
+    "api": "Workaround: Syng's app protocol, worked out from its traffic.",
+}
+
+
 import itertools
 import json
 import ssl

@@ -1,4 +1,4 @@
-# Wall Volume Control — Product Plan
+# Aptik Model 1 — Product Plan
 
 Oct 13, 2026 · @Parker Todd Brooks
 
@@ -17,7 +17,7 @@ The product is two standard Decora modules, so the customer can use any two-gang
 | Module | Gang | What it is | Wiring |
 | --- | --- | --- | --- |
 | A — Encoder | Left | Endless rotary encoder with detents (about 2% per click) and push switch; standard 6 mm shaft so premium knobs fit; ships with our own knob | Short cable to Module B, no mains |
-| B — Screen + brain | Right | 1.9" display under glass with touch for mute; ESP32-S3 board; power supply | Line + neutral, like a smart switch |
+| B — Screen + brain | Right | 2.9" 376×960 touch display behind a flush black cover (fills the Decora opening); ESP32-S3 board; power supply | Line + neutral, like a smart switch |
 
 **Interaction**
 
@@ -30,8 +30,9 @@ The product is two standard Decora modules, so the customer can use any two-gang
 - **Unlock with an iPhone (simulated end to end in the demo):** a passive NFC tag (NTAG215) behind the black glass. Tapping an iPhone on a locked panel opens the panel's App Clip/app, which asks for Face ID and sends an unlock command signed with a key exchanged at setup, so a copied tag is useless. The ESP32 needs no NFC hardware. (The panel can't read the iPhone itself: Apple only exposes iPhone card emulation through Wallet keys.) Bluetooth proximity after Face ID is the no-tag alternative.
 - **Hold the knob:** after 3 s a red ring starts filling; when it's full (about 6 s in all) the panel locks.
 - **Unlock:** enter the panel's 4-digit code (chosen on the panel at the first lock: SET CODE, CONFIRM CODE) with the knob or touch, or tap a paired iPhone. 5 wrong codes = 30 s wait. The screen shows a lock while it ignores input.
-- **Idle:** the screen dims to 5 % (Settings → Dim Brightness); turning or touching wakes it.
+- **Idle:** the screen dims to 30 % by default (Settings → Dim Brightness); turning or touching wakes it.
 - **Setup:** the screen shows a code that opens the iOS setup flow.
+- **The screen's title:** where the device is, then what it is ("DEN" / "HOMEPOD MINI").
 
 **Configurations**
 
@@ -39,7 +40,7 @@ The product is two standard Decora modules, so the customer can use any two-gang
 - Two-gang: A + B, the main product.
 - Three-gang: A + A + B, two devices from one screen.
 - Four-gang: A + A + A + B, three devices from one screen.
-- Each knob controls its own device (speaker, light, sauna, grill...); the screen follows the knob being touched. Triple-push a knob for the menu: Devices (change its device) and Settings (Brightness, Dim Brightness, °F / °C, lock). The screen sleeps at a dim 5 % rather than going black.
+- Each knob controls its own device (speaker, light, sauna, grill...); the screen follows the knob being touched. Triple-push a knob for the menu: Devices (change its device) and Settings (Brightness, Dim Brightness, °F / °C, lock). The screen sleeps at a dim 30 % by default rather than going black.
 
 **Screen face:** the screen fills the whole Decora opening (about 33 × 67 mm),
 with no frame around it. Either a tall bar display of about 2.9–3" diagonal,
@@ -67,12 +68,12 @@ Five phases, about three to four months to a panel in every room of the house; p
 
 1. **Prove it on the Mac** (one evening)
    - `pip3 install pyatv`, then `atvremote scan`.
-   - Play to HP - BR 1, Den 05 Cells and HP - LR 1 from the phone, then run `atvremote -n "HP - BR 1" set_volume=20`.
-   - Sonos: pip3 install soco, then set P5's volume with SoCo (exact command in the handoff). Done when: BR 1 and P5 each drop alone while the other speakers stay put in the phone's AirPlay sliders.
+   - Play to multiple speakers (HomePod, Sonos, Syng Cell pair) from the phone, then run `atvremote -n "Bedroom" set_volume=20`.
+   - Sonos: pip3 install soco, then set the Sonos speaker's volume with SoCo (exact command in the handoff). Done when: each targeted speaker drops alone while the other speakers stay put in the phone's AirPlay sliders.
 2. **Hardware and firmware prototype** (2–4 weeks)
    - M5Stack Dial for speed, or an ESP32-S3 board with a separate encoder and 1.9" display for the real layout.
    - Firmware in order: Wi-Fi (hard-coded), find speakers, port the one volume call, wire it to the knob, add volume, mute and lock screens.
-   - Done when: the bedroom knob moves BR 1 only, instantly, through a week of real use.
+   - Done when: the bedroom knob moves the bedroom HomePod only, instantly, through a week of real use.
 3. **iOS app prototype** (2–3 weeks, overlapping phase 2)
    - AccessorySetupKit Bluetooth setup, Wi-Fi handoff, speaker picker, panel list, OTA firmware updates. App Clip later.
    - Done when: a factory-fresh panel goes from power-on to controlling a speaker in under a minute.
@@ -82,6 +83,18 @@ Five phases, about three to four months to a panel in every room of the house; p
 5. **Live with it** (one month)
    - A panel in every room, through HomePod software updates, power cuts and Wi-Fi drops.
    - Done when: a month passes with no phone needed for room volume, and a list of what the product actually needs.
+
+### After the five phases: Aptik as the controller for the things with bad controls
+
+Parker (2026-10-18), after a post about a Mitsubishi Electric mini-split remote ("why air
+conditioner manufacturers have seemingly spent the last 30 years refusing to hire a
+single interface designer"): "why wouldn't we just make Aptik the controller for this
+stuff". Climate first: mini-splits and air conditioners, then whatever else ships with a
+remote nobody can read. Each one is a plugin, and the dial does the few things you
+actually change: for a mini-split, the set temperature, on / off, and the room's
+temperature on the screen; modes and schedules stay on the phone. Ways in for Mitsubishi:
+its cloud (Kumo Cloud, MELCloud) or the indoor unit's local CN105 port. To do in
+docs/STATUS.md ("Devices to add").
 
 ## Official vs unofficial
 
@@ -116,15 +129,15 @@ The biggest risk is Apple changing the protocol; the rest are engineering.
 
 ## Next actions
 
-- [x] Run the pyatv test (done on HP - LR 1, with and without a password)
-- [x] Identify what "Den 05 Cells" is: a Syng Cell Alpha pair, with local control
-- [ ] Order prototype hardware: M5Stack Dial, ESP32-S3 board, encoder, 1.9" display
+- [x] Run the pyatv test (done on a HomePod, with and without an AirPlay password)
+- [x] Identify the Syng Cell Alpha pair's local control path
+- [ ] Order prototype hardware: the desk prototype list in hardware/BUY.md (Waveshare ESP32-S3-Touch-LCD-1.9, encoders, knobs). Next steps are "Plan: hardware first" in STATUS.md (2026-10-14)
 - [ ] Order a stock two-gang Decora plate and one premium plate to size the module faces
 - [ ] Check current MFi and "Works with Apple Home" requirements and fees
 
 **Open questions**
 
-- Product name and brand (can't use "HomePod").
+- ~~Product name and brand~~: decided, Aptik Model 1 (2026-10-14).
 - Price point and whether the knob ships in finishes or one standard.
 - ~~Lock unlock method beyond the knob hold~~: decided, a 4-digit code set on the panel, or a paired iPhone tap (NFC + Face ID).
 - When to take the restaurant version seriously.

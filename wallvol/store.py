@@ -26,6 +26,17 @@ from pathlib import Path
 from typing import Optional
 
 
+def write_private(path: Path, text: str) -> None:
+    """Write a file only its owner can read, private from the moment it exists (not written
+    first and chmodded after, which leaves a moment when others could read it)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)          # an older file keeps its old mode otherwise
+        os.write(fd, text.encode())
+    finally:
+        os.close(fd)
+
+
 def find_home(explicit: Optional[str] = None) -> Path:
     if explicit:
         return Path(explicit).expanduser()
@@ -78,9 +89,8 @@ class Store:
     def save(self) -> None:
         self.home.mkdir(parents=True, exist_ok=True)
         tmp = self.config_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"household": self.household, "panels": self.panels,
-                                   "speakers": self.speakers}, indent=2) + "\n")
-        os.chmod(tmp, 0o600)  # holds the AirPlay password
+        write_private(tmp, json.dumps({"household": self.household, "panels": self.panels,
+                                       "speakers": self.speakers}, indent=2) + "\n")   # holds the AirPlay password
         tmp.replace(self.config_path)
 
     # ---- household (synced to every panel) ----
@@ -104,10 +114,17 @@ class Store:
         self.household["units"] = "C" if units.upper().startswith("C") else "F"
         self.save()
 
-    def rename(self, device_id: str, name: str) -> Optional[dict]:
+    def rename(self, device_id: str, name: Optional[str] = None, location: Optional[str] = None) -> Optional[dict]:
+        """name: what the device is called on every panel; location: where it is (the
+        top line of the panel's screen). A device keeps its first name as its location
+        until one is set."""
         entry = self.household_speaker(device_id)
         if entry:
-            entry["name"] = entry["room"] = name
+            entry.setdefault("location", entry["room"])
+            if name:
+                entry["name"] = entry["room"] = name
+            if location:
+                entry["location"] = location
             self.save()
         return entry
 
@@ -146,6 +163,8 @@ class Store:
         panel.pop("unlock_key", None)    # the iPhone has to be paired again
         panel.pop("passcode", None)
         panel.pop("locked", None)
+        panel.pop("code_lockout", None)
+        panel.pop("name", None)          # where it's mounted: asked again in setup
         self.save()
 
     def unlock_key(self, panel_id: str) -> str:
@@ -169,13 +188,38 @@ class Store:
             return False
         return secrets.compare_digest(p["hash"], hashlib.sha256(f"{p['salt']}:{code}".encode()).hexdigest())
 
+    def code_lockout(self, panel_id: str) -> dict:
+        """Wrong-code count, lockout end and how many lockouts in a row: kept in
+        config.json, so restarting the server doesn't give a guesser fresh tries."""
+        return dict(self.panel(panel_id).get("code_lockout") or {"fails": 0, "until": 0.0, "strikes": 0})
+
+    def set_code_lockout(self, panel_id: str, state: Optional[dict]) -> None:
+        panel = self.panel(panel_id)
+        if state:
+            panel["code_lockout"] = state
+        else:
+            panel.pop("code_lockout", None)
+        self.save()
+
+    def nonce_used(self, panel_id: str, nonce: str) -> bool:
+        """Signed unlocks already used, kept in config.json so a restart can't
+        make a captured one work again."""
+        return nonce in (self.panel(panel_id).get("unlock_nonces") or {})
+
+    def use_nonce(self, panel_id: str, nonce: str, now: float, keep_s: float) -> None:
+        panel = self.panel(panel_id)
+        used = {n: t for n, t in (panel.get("unlock_nonces") or {}).items() if now - t <= keep_s}
+        used[nonce] = now
+        panel["unlock_nonces"] = used
+        self.save()
+
     def set_locked(self, panel_id: str, locked: bool) -> None:
         self.panel(panel_id)["locked"] = locked
         self.save()
 
     def set_screen(self, panel_id: str, brightness: Optional[int] = None, dim: Optional[int] = None) -> dict:
         """Screen brightness while awake and while dimmed (asleep), in %, per panel."""
-        screen = self.panel(panel_id).setdefault("screen", {"brightness": 100, "dim": 5})
+        screen = self.panel(panel_id).setdefault("screen", {"brightness": 100, "dim": 30})
         if brightness is not None:
             screen["brightness"] = max(10, min(100, int(brightness)))
         if dim is not None:
@@ -186,6 +230,15 @@ class Store:
     def set_auto_update(self, panel_id: str, on: bool) -> None:
         """Settings → Auto Update: install new firmware releases on their own."""
         self.panel(panel_id)["auto_update"] = bool(on)
+        self.save()
+
+    def set_panel_name(self, panel_id: str, name: str) -> None:
+        """The panel's own name (its tab on the page); empty = named after its rooms."""
+        conf = self.panel(panel_id)
+        if name:
+            conf["name"] = name
+        else:
+            conf.pop("name", None)
         self.save()
 
     def set_active(self, panel_id: str, speaker_id: str, knob: int = 0) -> None:
@@ -212,6 +265,16 @@ class Store:
         self.save()
         return erased
 
+    # ---- demo devices (wallvol/drivers/sim.py): which are plugged in ----
+
+    @property
+    def demo_plugged(self) -> list:
+        return self.household.get("demo_plugged", [])
+
+    def set_demo_plugged(self, hosts) -> None:
+        self.household["demo_plugged"] = sorted(hosts)
+        self.save()
+
     # ---- scan results ----
 
     def scanned(self, speaker_id: str) -> Optional[dict]:
@@ -232,14 +295,13 @@ class Store:
     def save_credentials(self, speaker_id: str, credentials: str) -> str:
         self.credentials_dir.mkdir(parents=True, exist_ok=True)
         path = self.credentials_path(speaker_id)
-        path.write_text(credentials)
-        os.chmod(path, 0o600)
+        write_private(path, credentials)
         return str(path.relative_to(self.home))
 
     def driver_options(self, entry: dict) -> dict:
         """Speaker entry -> driver keyword arguments (paths made absolute)."""
         opts = {k: v for k, v in entry.items()
-                if k not in ("id", "name", "room", "driver", "host", "needs_password", "simulated")}
+                if k not in ("id", "name", "room", "driver", "host", "needs_password", "simulated", "model")}
         # Cloud accounts keep their login on the entry; drivers that don't use it ignore it
         if opts.get("credentials"):
             opts["credentials"] = str(self.home / opts["credentials"])

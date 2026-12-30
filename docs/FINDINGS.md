@@ -8,10 +8,10 @@ iPhone actively AirPlaying to each speaker under test. Every result marked
 
 | Speaker | Model | Volume control from a third device | How |
 |---|---|---|---|
-| P5 | Sonos Play:5 | ✅ Confirmed | Local UPnP (SoCo), no setup |
-| HP - LR 1, no password | HomePod, tvOS 27.0 | ✅ Confirmed | pyatv, transient pairing |
-| HP - LR 1, password on | HomePod, tvOS 27.0 | ✅ Confirmed | One-time pairing + forced tunnel + Digest |
-| Den 05 Cells | Syng Cell Alpha (stereo pair) | ✅ Confirmed, any sender | Local JSON-RPC over wss:8765, no login (also via a HomePod group leader) |
+| Sonos Play:5 | Sonos Play:5 | ✅ Confirmed | Local UPnP (SoCo), no setup |
+| HomePod, no password | HomePod, tvOS 27.0 | ✅ Confirmed | pyatv, transient pairing |
+| HomePod, password on | HomePod, tvOS 27.0 | ✅ Confirmed | One-time pairing + forced tunnel + Digest |
+| Syng Cell pair | Syng Cell Alpha (stereo pair) | ✅ Confirmed, any sender | Local JSON-RPC over wss:8765, no login (also via a HomePod group leader) |
 
 In every confirmed case the AirPlay stream from the phone kept playing, and the
 phone's own volume slider followed the change (observed on the iPhone). A wall panel can sit alongside
@@ -89,9 +89,9 @@ When music is started **on a HomePod** (e.g. "Hey Siri, play ... in the Living
 Room, Bedroom and Den"), that HomePod becomes the AirPlay group leader. Its MRP
 channel then lists every speaker in the group (`groupedDevices` in
 DeviceInfo) with its own volume, and accepts `SetVolume` with that speaker's
-`outputDeviceUID`. Setting `Den 05 Cells` via HP - LR 1
+`outputDeviceUID`. Setting the Syng Cell pair via the HomePod group leader
 moved both Cells of the stereo pair together, down and back up, confirmed by
-ear, while BR 1 and LR 1 stayed put. `spike/homepod_group_volume.py` does
+ear, while the other HomePods stayed put. `spike/homepod_group_volume.py` does
 this.
 
 When the **iPhone** is the leader (music started from the phone and AirPlayed
@@ -107,7 +107,7 @@ volume was 13.4. Read the leader's own volume from `audio.volume`.
 - Each Cell advertises `_syng._tcp` (SRV port 22) with TXT `homeID`, `roomID`
   and `role=primary|secondary`. A stereo pair shares `homeID` and `roomID`.
   Instance names are `syng<serial>`; the primary answers on port 8765.
-- AirPlay/RAOP name is the room name (`Den 05 Cells`), no password.
+- AirPlay/RAOP name is the room name, with no password required in testing.
 - Also advertises Spotify Connect (`_spotify-connect._tcp`, port 1988) and
   TIDAL Connect (`_tidalconnect._tcp`).
 
@@ -120,7 +120,7 @@ open-source integration found.
 
 **Port 8765 is the Syng app's control channel.** A capture of the iPhone's
 traffic (USB + `rvictl` + `tcpdump -i rvi0`) while moving the volume in the Syng
-app showed the app talking to the primary Cell (.120) on 8765, and nothing to the
+app showed the app talking to the primary Cell on port 8765, and nothing to the
 secondary. That route works while the iPhone itself is AirPlaying to the Cells,
 so it covers the case the HomePod route can't.
 
@@ -153,7 +153,7 @@ The wire format (JSON key `source_id`, from the app's strings) is:
 
 The Cell answers `{"jsonrpc":"2.0","id":1,"timestamp":0,"result":"Ok"}`.
 
-- Sent from the Mac to the primary Cell (`wss://192.168.1.120:8765/`, cert
+- Sent from the Mac to the primary Cell (`wss://192.0.2.120:8765/`, cert
   verification off) while the **iPhone was AirPlaying to the Cells only**:
   0.19 -> 0.03, then 0.02 for 5 s and back to 0.19. Both Cells of the pair
   dropped and came back. Confirmed by ear, and the iPhone's AirPlay
@@ -172,7 +172,7 @@ The Cell answers `{"jsonrpc":"2.0","id":1,"timestamp":0,"result":"Ok"}`.
 
 ## HUUM sauna (cloud API)
 
-Tested 2026-10-13 with Parker's HUUM UKU sauna ("Crane Sauna").
+Tested 2026-10-13 with a HUUM UKU sauna.
 
 - `https://api.huum.eu/action/home/{status,start,stop}` with the HUUM app
   login as HTTP Basic auth. A wrong login gets a 403 JSON error; the older

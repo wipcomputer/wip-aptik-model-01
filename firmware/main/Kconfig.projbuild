@@ -1,4 +1,4 @@
-menu "Wall Volume Panel"
+menu "Aptik Model 1"
 
     menu "Wi-Fi (temporary: replaced by Bluetooth setup from the iPhone app)"
         config WVP_WIFI_SSID
@@ -19,7 +19,10 @@ menu "Wall Volume Panel"
             string "Knob 1 driver (sonos, syng, huum)"
             default "sonos"
         config WVP_KNOB1_HOST
-            string "Knob 1 device: IP address (Syng: the primary Cell; huum: email:password)"
+            string "Knob 1 device: IP address (Syng: the primary Cell; HUUM: leave empty)"
+            default ""
+        config WVP_KNOB1_LOGIN
+            string "Knob 1 login, email:password (HUUM only; never logged)"
             default ""
         config WVP_KNOB1_NAME
             string "Knob 1 name on screen"
@@ -31,6 +34,10 @@ menu "Wall Volume Panel"
             depends on WVP_KNOB_COUNT >= 2
         config WVP_KNOB2_HOST
             string "Knob 2 device IP address"
+            default ""
+            depends on WVP_KNOB_COUNT >= 2
+        config WVP_KNOB2_LOGIN
+            string "Knob 2 login, email:password (HUUM only; never logged)"
             default ""
             depends on WVP_KNOB_COUNT >= 2
         config WVP_KNOB2_NAME
@@ -46,6 +53,10 @@ menu "Wall Volume Panel"
             string "Knob 3 device IP address"
             default ""
             depends on WVP_KNOB_COUNT >= 3
+        config WVP_KNOB3_LOGIN
+            string "Knob 3 login, email:password (HUUM only; never logged)"
+            default ""
+            depends on WVP_KNOB_COUNT >= 3
         config WVP_KNOB3_NAME
             string "Knob 3 name on screen"
             default "BEDROOM"
@@ -53,8 +64,17 @@ menu "Wall Volume Panel"
     endmenu
 
     config WVP_UNLOCK_KEY
-        string "iPhone unlock key, 64 hex digits (development; empty = generate and log one)"
+        string "iPhone unlock key, 64 hex digits (development; empty = generate one)"
         default ""
+
+    config WVP_DEV_LOG_UNLOCK_KEY
+        bool "Development: log a newly generated unlock key"
+        default n
+        help
+            Prints the key once on the serial log, so a developer can unlock
+            without the iPhone app. Anyone with the log could unlock the panel:
+            never in a build for someone's wall. Setting WVP_UNLOCK_KEY is the
+            better way to test.
 
     menu "Pins (VERIFY against Waveshare's schematic before wiring)"
         comment "Display: ST7789V2, 170x320, SPI"

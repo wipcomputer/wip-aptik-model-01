@@ -57,7 +57,7 @@ async function sign(message) {
 }
 
 async function unlock() {
-  show(`<div class="nfc">Wall Volume Panel</div><div class="icon face">${FACE}</div><h1>Face ID</h1>`, null);
+  show(`<div class="nfc">Aptik Model 1</div><div class="icon face">${FACE}</div><h1>Face ID</h1>`, null);
   await new Promise(r => setTimeout(r, 900));   // Face ID (simulated)
   try {
     const ts = Math.floor(Date.now() / 1000);
@@ -67,20 +67,20 @@ async function unlock() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ts, nonce, sig }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error);
-    show(`<div class="nfc">Wall Volume Panel</div><div class="icon ok">${OPEN}</div><h1>Unlocked</h1><p>The panel is ready to use.</p>`, null);
+    show(`<div class="nfc">Aptik Model 1</div><div class="icon ok">${OPEN}</div><h1>Unlocked</h1><p>The panel is ready to use.</p>`, null);
   } catch (e) {
-    show(`<div class="nfc">Wall Volume Panel</div><div class="icon bad">${LOCK}</div><h1>Couldn't unlock</h1><p class="bad">${esc(e.message)}</p>`, 'Try Again', unlock);
+    show(`<div class="nfc">Aptik Model 1</div><div class="icon bad">${LOCK}</div><h1>Couldn't unlock</h1><p class="bad">${esc(e.message)}</p>`, 'Try Again', unlock);
   }
 }
 
 if (!key) {
-  show(`<div class="nfc">NFC · Wall Volume Panel</div><div class="icon bad">${LOCK}</div><h1>Not your panel</h1>
+  show(`<div class="nfc">NFC · Aptik Model 1</div><div class="icon bad">${LOCK}</div><h1>Not your panel</h1>
         <p>This iPhone isn't paired with this panel. A panel unlocks only for iPhones that set it up (or added a device to it).</p>`, null);
 } else if (!crypto.subtle) {
-  show(`<div class="nfc">NFC · Wall Volume Panel</div><div class="icon bad">${LOCK}</div><h1>Can't sign here</h1>
+  show(`<div class="nfc">NFC · Aptik Model 1</div><div class="icon bad">${LOCK}</div><h1>Can't sign here</h1>
         <p class="note">This browser only allows the signing step on https or localhost. Open the demo on this computer at 127.0.0.1.</p>`, null);
 } else {
-  show(`<div class="nfc">NFC · Wall Volume Panel</div><div class="icon">${LOCK}</div><h1>Unlock this panel?</h1>
+  show(`<div class="nfc">NFC · Aptik Model 1</div><div class="icon">${LOCK}</div><h1>Unlock this panel?</h1>
         <p>You tapped your iPhone on a locked panel.</p>`, 'Unlock with Face ID', unlock);
 }
 </script>

@@ -4,6 +4,18 @@ No pairing, account or Sonos app needed, and it works while the speaker is
 playing an AirPlay stream. See docs/FINDINGS.md#sonos.
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "Sonos",
+    "controls": "The volume of one Sonos or group.",
+    "models": ["Any Sonos speaker"],
+    "connects": "Found on your Wi-Fi. Nothing to sign in to.",
+    "status": "Included",
+    "official": False,          # an official, published API (or an open standard), or a workaround
+    "api": "Workaround: Sonos's local control, not its published cloud API.",
+}
+
+
 import asyncio
 from typing import Optional
 

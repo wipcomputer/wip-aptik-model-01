@@ -1,0 +1,1678 @@
+{
+ "about": "The panel's rules as test cases: fn(args) -> expect. Objects in expect are checked key by key (only the keys listed). Run by tests/panel_logic_test.mjs against wallvol/web/panel-logic.js; the ESP32 firmware's tests should run the same file against its C port.",
+ "cases": [
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 40,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 42,
+    "send": 42
+   },
+   "why": "one detent is 2 %"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 40,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    3
+   ],
+   "expect": {
+    "level": 46,
+    "send": 46
+   },
+   "why": "detents add up"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 1,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    -1
+   ],
+   "expect": {
+    "level": 0,
+    "send": 0
+   },
+   "why": "never below 0"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 99,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 100,
+    "send": 100
+   },
+   "why": "never above 100"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 100,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 100,
+    "send": null
+   },
+   "why": "at the top: nothing to send"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": null,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 22,
+    "send": 22
+   },
+   "why": "an unknown level starts quiet, at 20"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 0,
+     "target": 50,
+     "muted": true,
+     "savedLevel": 30
+    },
+    1
+   ],
+   "expect": {
+    "level": 32,
+    "muted": false,
+    "savedLevel": null,
+    "send": 32
+   },
+   "why": "turning a muted knob unmutes from the saved level"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "switch",
+     "startable": false,
+     "level": 0,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 100,
+    "send": 100
+   },
+   "why": "switch: right is on"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "switch",
+     "startable": false,
+     "level": 100,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 100,
+    "send": null
+   },
+   "why": "switch already on"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "switch",
+     "startable": false,
+     "level": 100,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    -2
+   ],
+   "expect": {
+    "level": 0,
+    "send": 0
+   },
+   "why": "switch: left is off"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": true,
+     "level": 0,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 0,
+    "target": 52,
+    "send": null
+   },
+   "why": "sauna off: only the target moves"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": true,
+     "level": 50,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    2
+   ],
+   "expect": {
+    "level": 54,
+    "target": 54,
+    "send": 54
+   },
+   "why": "sauna on: the target is live"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": true,
+     "level": 0,
+     "target": 1,
+     "muted": false,
+     "savedLevel": null
+    },
+    -3
+   ],
+   "expect": {
+    "target": 1,
+    "send": null
+   },
+   "why": "sauna target never below 1"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": true,
+     "level": 100,
+     "target": 100,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "target": 100,
+    "level": 100,
+    "send": 100
+   },
+   "why": "sauna target never above 100"
+  },
+  {
+   "fn": "turn",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": false,
+     "level": 40,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    },
+    1
+   ],
+   "expect": {
+    "level": 42,
+    "send": 42
+   },
+   "why": "a grill's set temperature turns like a level"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 40,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    }
+   ],
+   "expect": {
+    "level": 0,
+    "muted": true,
+    "savedLevel": 40,
+    "send": 0
+   },
+   "why": "mute remembers the level"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": 0,
+     "target": 50,
+     "muted": true,
+     "savedLevel": 40
+    }
+   ],
+   "expect": {
+    "level": 40,
+    "muted": false,
+    "savedLevel": null,
+    "send": 40
+   },
+   "why": "unmute goes back to it"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "level",
+     "startable": false,
+     "level": null,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    }
+   ],
+   "expect": {
+    "level": 0,
+    "muted": true,
+    "savedLevel": 20,
+    "send": 0
+   },
+   "why": "unknown level: unmute will be 20"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "switch",
+     "startable": false,
+     "level": 100,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    }
+   ],
+   "expect": {
+    "level": 0,
+    "send": 0
+   },
+   "why": "switch: double push is off"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "switch",
+     "startable": false,
+     "level": 0,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    }
+   ],
+   "expect": {
+    "level": 100,
+    "send": 100
+   },
+   "why": "switch: and on"
+  },
+  {
+   "fn": "mute",
+   "args": [
+    {
+     "control": "temperature",
+     "startable": true,
+     "level": 60,
+     "target": 50,
+     "muted": false,
+     "savedLevel": null
+    }
+   ],
+   "expect": {
+    "level": 60,
+    "send": null
+   },
+   "why": "sauna: double push does nothing (long press starts / stops)"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": true,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "code",
+   "why": "locked: push enters the highlighted key"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": true,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "code",
+   "why": "code screen open"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "menu-pick",
+   "why": "menu: one push picks"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    2
+   ],
+   "expect": "menu-back",
+   "why": "menu: two go back"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    3
+   ],
+   "expect": "menu-top",
+   "why": "menu: three go to the top MENU"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": true,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "adjust-save",
+   "why": "a setting: one push saves"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    1
+   ],
+   "expect": "setup-this-knob",
+   "why": "new panel: the setup code switches to this knob"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": false,
+     "locked": true,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "setup-this-knob",
+   "why": "a lock means nothing before setup"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 1,
+     "addKnob": 1,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "add-cancel",
+   "why": "adding for this knob: a push cancels"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 1,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "add-this-knob",
+   "why": "adding for another knob: the code moves here"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    1
+   ],
+   "expect": "wake-code",
+   "why": "empty knob: a push never picks a device"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    2
+   ],
+   "expect": "wake-code",
+   "why": "empty knob: nor two"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    3
+   ],
+   "expect": "menu",
+   "why": "empty knob: three still open the menu"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "wake",
+   "why": "device: one push wakes"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    2
+   ],
+   "expect": "mute",
+   "why": "device: two mute"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    3
+   ],
+   "expect": "menu",
+   "why": "device: three open the menu"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    5
+   ],
+   "expect": "menu",
+   "why": "device: more than three is still the menu"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    }
+   ],
+   "expect": "setup",
+   "why": "a new panel shows its setup code"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    }
+   ],
+   "expect": "setup",
+   "why": "adding a device shows its code"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": "setup",
+   "why": "an empty knob shows Add Device"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": "menu",
+   "why": "but the menu still opens over it"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": true,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    }
+   ],
+   "expect": "adjust",
+   "why": "a setting"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    }
+   ],
+   "expect": "menu",
+   "why": "a menu"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    }
+   ],
+   "expect": "panel",
+   "why": "a knob with a device"
+  },
+  {
+   "fn": "emptyKnob",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": true,
+   "why": "empty knob on a set-up panel"
+  },
+  {
+   "fn": "emptyKnob",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": false,
+   "why": "not before setup (that's the setup code)"
+  },
+  {
+   "fn": "emptyKnob",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": false,
+   "why": "not while adding"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "switch"
+    },
+    50,
+    "F"
+   ],
+   "expect": {
+    "text": "ON",
+    "unit": ""
+   },
+   "why": "switch on"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "switch"
+    },
+    0,
+    "F"
+   ],
+   "expect": {
+    "text": "OFF",
+    "unit": ""
+   },
+   "why": "switch off"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "level"
+    },
+    42.4,
+    "F"
+   ],
+   "expect": {
+    "text": "42",
+    "unit": ""
+   },
+   "why": "a level, rounded"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "level"
+    },
+    null,
+    "F"
+   ],
+   "expect": {
+    "text": "--",
+    "unit": ""
+   },
+   "why": "unknown"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "temperature",
+     "unit": "°F",
+     "min": 110,
+     "max": 195
+    },
+    50,
+    "F"
+   ],
+   "expect": {
+    "text": "153",
+    "unit": "°"
+   },
+   "why": "50 % of 110-195 °F"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "temperature",
+     "unit": "°F",
+     "min": 110,
+     "max": 195
+    },
+    50,
+    "C"
+   ],
+   "expect": {
+    "text": "67",
+    "unit": "°"
+   },
+   "why": "the same in °C"
+  },
+  {
+   "fn": "shown",
+   "args": [
+    {
+     "control": "temperature",
+     "unit": "°C",
+     "min": 40,
+     "max": 90
+    },
+    0,
+    "C"
+   ],
+   "expect": {
+    "text": "40",
+    "unit": "°"
+   },
+   "why": "a °C device isn't converted"
+  },
+  {
+   "fn": "adjustTurn",
+   "args": [
+    "brightness",
+    100,
+    1
+   ],
+   "expect": 100,
+   "why": "brightness tops out at 100"
+  },
+  {
+   "fn": "adjustTurn",
+   "args": [
+    "brightness",
+    100,
+    -1
+   ],
+   "expect": 95,
+   "why": "5 % a detent"
+  },
+  {
+   "fn": "adjustTurn",
+   "args": [
+    "brightness",
+    10,
+    -1
+   ],
+   "expect": 10,
+   "why": "brightness never below 10"
+  },
+  {
+   "fn": "adjustTurn",
+   "args": [
+    "dim",
+    0,
+    -1
+   ],
+   "expect": 0,
+   "why": "dim can be 0 (dark)"
+  },
+  {
+   "fn": "adjustTurn",
+   "args": [
+    "dim",
+    5,
+    3
+   ],
+   "expect": 10,
+   "why": "one step per turn event, whatever its size"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "brightness",
+    0.3
+   ],
+   "expect": 30,
+   "why": "tap the bar at 30 %"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "brightness",
+    0
+   ],
+   "expect": 10,
+   "why": "brightness floor"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "dim",
+    0
+   ],
+   "expect": 0,
+   "why": "dim at the left end"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "dim",
+    0.33
+   ],
+   "expect": 35,
+   "why": "rounds to 5 %"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "dim",
+    1.2
+   ],
+   "expect": 100,
+   "why": "past the right end"
+  },
+  {
+   "fn": "adjustAt",
+   "args": [
+    "dim",
+    -0.5
+   ],
+   "expect": 0,
+   "why": "past the left end"
+  },
+  {
+   "fn": "panelLabel",
+   "args": [
+    {
+     "name": "Kitchen wall",
+     "knobs": [
+      {
+       "speaker": {
+        "room": "Den Pod",
+        "location": "Den"
+       }
+      }
+     ]
+    },
+    0
+   ],
+   "expect": "Kitchen wall",
+   "why": "a panel's own name"
+  },
+  {
+   "fn": "panelLabel",
+   "args": [
+    {
+     "knobs": [
+      {
+       "speaker": {
+        "room": "Den Pod",
+        "location": "Den"
+       }
+      }
+     ]
+    },
+    0
+   ],
+   "expect": "Wall Panel 1",
+   "why": "never named after what its knobs control"
+  },
+  {
+   "fn": "panelLabel",
+   "args": [
+    {
+     "knobs": [
+      {
+       "speaker": null
+      }
+     ]
+    },
+    2
+   ],
+   "expect": "Wall Panel 3",
+   "why": "Wall Panel N by its place in the list"
+  },
+  {
+   "fn": "setupQuery",
+   "args": [
+    "panel-1",
+    {}
+   ],
+   "expect": "?panel=panel-1&knob=0",
+   "why": "a new panel"
+  },
+  {
+   "fn": "setupQuery",
+   "args": [
+    "panel-1",
+    {
+     "adding": true,
+     "addKind": "huum",
+     "knob": 1
+    }
+   ],
+   "expect": "?panel=panel-1&mode=add&kind=huum&knob=1",
+   "why": "adding a sauna on knob 2"
+  },
+  {
+   "fn": "setupQuery",
+   "args": [
+    "panel-1",
+    {
+     "empty": true,
+     "knob": 1
+    }
+   ],
+   "expect": "?panel=panel-1&mode=add&knob=1",
+   "why": "an empty knob's code"
+  },
+  {
+   "fn": "setupQuery",
+   "args": [
+    "a b",
+    {
+     "knob": 0
+    }
+   ],
+   "expect": "?panel=a%20b&knob=0",
+   "why": "panel ids are escaped"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    0,
+    26
+   ],
+   "expect": 0,
+   "why": "step 0 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    1,
+    26
+   ],
+   "expect": 1,
+   "why": "step 1 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    2,
+    26
+   ],
+   "expect": 2,
+   "why": "step 2 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    3,
+    26
+   ],
+   "expect": 0,
+   "why": "step 3 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    4,
+    26
+   ],
+   "expect": 3,
+   "why": "step 4 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    5,
+    26
+   ],
+   "expect": 4,
+   "why": "step 5 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    6,
+    26
+   ],
+   "expect": 0,
+   "why": "step 6 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    7,
+    26
+   ],
+   "expect": 5,
+   "why": "step 7 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    8,
+    26
+   ],
+   "expect": 6,
+   "why": "step 8 of 26 languages"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    1,
+    4
+   ],
+   "expect": 1,
+   "why": "step 1 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    2,
+    4
+   ],
+   "expect": 2,
+   "why": "step 2 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    3,
+    4
+   ],
+   "expect": 0,
+   "why": "step 3 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    4,
+    4
+   ],
+   "expect": 3,
+   "why": "step 4 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    5,
+    4
+   ],
+   "expect": 1,
+   "why": "step 5 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    6,
+    4
+   ],
+   "expect": 0,
+   "why": "step 6 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    7,
+    4
+   ],
+   "expect": 2,
+   "why": "step 7 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    8,
+    4
+   ],
+   "expect": 3,
+   "why": "step 8 of 4 languages (wraps)"
+  },
+  {
+   "fn": "helloIndex",
+   "args": [
+    9,
+    4
+   ],
+   "expect": 0,
+   "why": "step 9 of 4 languages (wraps)"
+  },
+  {
+   "fn": "knobsLabel",
+   "args": [
+    1
+   ],
+   "expect": "1 Knob",
+   "why": "one knob, singular"
+  },
+  {
+   "fn": "knobsLabel",
+   "args": [
+    2
+   ],
+   "expect": "2 Knobs",
+   "why": "two knobs"
+  },
+  {
+   "fn": "knobsLabel",
+   "args": [
+    3
+   ],
+   "expect": "3 Knobs",
+   "why": "three knobs, the most"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    3
+   ],
+   "expect": "menu",
+   "why": "three clicks on a new panel's setup code open the MENU"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    },
+    1
+   ],
+   "expect": "setup-this-knob",
+   "why": "one click on a setup code still sets up this knob"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    3
+   ],
+   "expect": "menu",
+   "why": "three clicks while adding a device open the MENU"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    1
+   ],
+   "expect": "add-cancel",
+   "why": "one click on the knob being added to still cancels"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": true,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true
+    },
+    3
+   ],
+   "expect": "code",
+   "why": "a locked panel: three clicks go to the code, not the MENU"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": false,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": "menu",
+   "why": "an open menu shows even on a panel that isn't set up"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": true,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": false
+    }
+   ],
+   "expect": "menu",
+   "why": "an open menu shows over the Add Device code"
+  },
+  {
+   "fn": "tap",
+   "args": [
+    false,
+    99999
+   ],
+   "expect": "wake",
+   "why": "asleep: one tap wakes the screen"
+  },
+  {
+   "fn": "tap",
+   "args": [
+    true,
+    5000
+   ],
+   "expect": "sleep",
+   "why": "awake for a while: one tap dims it again"
+  },
+  {
+   "fn": "tap",
+   "args": [
+    true,
+    300
+   ],
+   "expect": "wake",
+   "why": "just woken (cursor or a turn): a tap keeps it awake"
+  },
+  {
+   "fn": "tap",
+   "args": [
+    true,
+    800
+   ],
+   "expect": "sleep",
+   "why": "exactly TAP_SLEEP_AFTER_MS awake: dims"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true,
+     "handoff": true
+    }
+   ],
+   "expect": "handoff",
+   "why": "Change names shows a code for the iPhone"
+  },
+  {
+   "fn": "screen",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": true,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true,
+     "handoff": true
+    }
+   ],
+   "expect": "menu",
+   "why": "the menu still comes first"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true,
+     "handoff": true
+    },
+    1
+   ],
+   "expect": "handoff-cancel",
+   "why": "a push on the iPhone code puts it away"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true,
+     "handoff": true
+    },
+    2
+   ],
+   "expect": "handoff-cancel",
+   "why": "two pushes too: never a mute from the code"
+  },
+  {
+   "fn": "push",
+   "args": [
+    {
+     "configured": true,
+     "locked": false,
+     "codeOpen": false,
+     "menuOpen": false,
+     "adjusting": false,
+     "adding": false,
+     "focus": 0,
+     "addKnob": 0,
+     "hasDevice": true,
+     "handoff": true
+    },
+    3
+   ],
+   "expect": "menu",
+   "why": "three clicks open the MENU from the iPhone code"
+  }
+ ]
+}

@@ -55,13 +55,18 @@ static void load_key(void)
     }
     if (nvs_open("lock", NVS_READWRITE, &h) != ESP_OK) return;
     if (nvs_get_blob(h, "key", key, &len) != ESP_OK || len != sizeof key) {
-        // Until Bluetooth setup hands the key to the iPhone, make one and print it once
+        // Until Bluetooth setup hands the key to the iPhone, make one (and, in a
+        // development build only, print it once)
         esp_fill_random(key, sizeof key);
         nvs_set_blob(h, "key", key, sizeof key);
         nvs_commit(h);
+#if CONFIG_WVP_DEV_LOG_UNLOCK_KEY
         char hex[65];
         for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", key[i]);
-        ESP_LOGW(TAG, "new unlock key (development only; the iPhone gets it at setup): %s", hex);
+        ESP_LOGW(TAG, "new unlock key (development build): %s", hex);
+#else
+        ESP_LOGI(TAG, "new unlock key made (the iPhone gets it at setup)");
+#endif
     }
     have_key = true;
     nvs_close(h);

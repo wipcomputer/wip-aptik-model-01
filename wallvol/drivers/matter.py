@@ -8,6 +8,18 @@ the two outlets of a Tapo P400M are two devices.
 host is "matter:<node id>/<endpoint>".
 """
 
+# What this plugin is, for the page's Plugins tab (wallvol/plugins.py reads it without importing)
+PLUGIN = {
+    "name": "Matter",
+    "controls": "Plugs on and off, dimmers up and down.",
+    "models": ["Matter plugs", "Matter dimmers"],
+    "connects": "Add it with the pairing code from the Home app. It stays in Apple Home too.",
+    "status": "Included",
+    "official": True,          # an official, published API (or an open standard), or a workaround
+    "api": "Official: Matter is an open standard.",
+}
+
+
 import os
 from typing import Any, Optional
 

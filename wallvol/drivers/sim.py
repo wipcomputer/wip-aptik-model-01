@@ -1,10 +1,14 @@
-"""Simulated devices, so the demo can show one panel running a whole house
-(lights, a sauna, a grill) without the real hardware.
+"""Demo devices: virtual speakers, a sauna, a grill and lights, so anyone can
+try the panel without the hardware.
 
-Each simulated device keeps its level in memory, shared by every panel, so a
-change from one knob shows up on any other panel controlling it. Nothing is
-sent anywhere. Real drivers for these kinds of devices (Matter plugs, HUUM,
-Traeger) are planned; see docs/STATUS.md.
+They start unplugged. Plugging one in (the panel page's "Demo devices", or
+"Plug in the demo devices" in setup) puts it on the network, so setup's scan
+finds it like a real device; unplugging it drops it off, and panels using it
+show OFFLINE until it's back. The web demo (wallvol/web/virtual.js) has the
+same list.
+
+Each device keeps its level in memory, shared by every panel, so a change from
+one knob shows up on any other panel controlling it. Nothing is sent anywhere.
 """
 
 from typing import Any, Optional
@@ -17,6 +21,29 @@ _LEVELS: dict = {}
 _TEMPS: dict = {}     # simulated current temperature per device, for get_reading
 _ENDS: dict = {}      # simulated sauna session end (epoch seconds)
 
+# Hosts of the plugged-in demo devices. The server loads it from config.json
+# and changes it when one is plugged in or out.
+PLUGGED: set = set()
+
+
+def is_plugged(host: str) -> bool:
+    # Devices set up from the older demo list ("sim:...") are always plugged in
+    return not host.startswith("demo:") or host in PLUGGED
+
+
+def demo_id(host: str) -> str:
+    # "demo-" keeps them apart from a real speaker with the same name
+    return "demo-" + host.split(":", 1)[1]
+
+
+def reset() -> None:
+    """Start over: every demo device unplugged, off and cold."""
+    PLUGGED.clear()
+    for host in [h for h in _LEVELS if h.startswith("demo:")]:
+        _LEVELS.pop(host, None)
+        _TEMPS.pop(host, None)
+        _ENDS.pop(host, None)
+
 
 class _SimDriver(Driver):
     start: float = 0
@@ -25,13 +52,19 @@ class _SimDriver(Driver):
         super().__init__(host, **options)
         _LEVELS.setdefault(host, self.start)
 
+    def _check(self) -> None:
+        if not is_plugged(self.host):
+            raise ConnectionError("no route to host (the demo device is unplugged)")
+
     async def connect(self) -> None:
-        pass
+        self._check()
 
     async def get_volume(self) -> Optional[float]:
+        self._check()
         return _LEVELS[self.host]
 
     async def set_volume(self, level: float) -> None:
+        self._check()
         _LEVELS[self.host] = level
 
 
@@ -60,6 +93,7 @@ class _SimHeater(_SimDriver):
     ambient = 70.0
 
     async def get_reading(self):
+        self._check()
         now = time.monotonic()
         temp, last = _TEMPS.get(self.host, (self.ambient, now))
         level = _LEVELS[self.host]
@@ -103,14 +137,15 @@ class SimGrillDriver(_SimHeater):
     display_min, display_max = 165, 500   # Traeger-style target range
 
 
-# What setup offers when "show simulated devices" is on (host doubles as id)
-# Names say "(demo)" so they can't be mistaken for the real sauna, grill or lights
+# The demo devices: (name, driver, host, model). The model is what setup and
+# the panel show as the brand. virtual.js DEMO is the same list.
 DEVICES = [
-    ("Sauna (demo)", "sim-sauna", "sim:sauna"),
-    ("Grill (demo)", "sim-grill", "sim:grill"),
-    ("Outside Light 1 (demo)", "sim-light", "sim:outside-light-1"),
-    ("Outside Light 2 (demo)", "sim-light", "sim:outside-light-2"),
-    ("Kitchen Dimmer (demo)", "sim-dimmer", "sim:kitchen-dimmer"),
-    ("Kitchen Speaker (demo)", "sim-speaker", "sim:kitchen-speaker"),
-    ("Patio Speaker (demo)", "sim-speaker", "sim:patio-speaker"),
+    ("Den", "sim-speaker", "demo:den", "HomePod"),
+    ("Kitchen", "sim-speaker", "demo:kitchen", "HomePod mini"),
+    ("Studio", "sim-speaker", "demo:studio", "Syng Cell Alpha"),
+    ("Bedroom", "sim-speaker", "demo:bedroom", "Sonos Five"),
+    ("Sauna", "sim-sauna", "demo:sauna", "HUUM sauna"),
+    ("Backyard", "sim-grill", "demo:grill", "Traeger grill"),
+    ("Outside Light", "sim-light", "demo:outside-light", "Matter plug"),
+    ("Kitchen Lights", "sim-dimmer", "demo:kitchen-lights", "Matter dimmer"),
 ]
