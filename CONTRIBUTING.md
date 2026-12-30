@@ -6,9 +6,10 @@ Bose), lights and plugs (Matter, Hue, Lutron), saunas, grills, fans, anything
 with a level and a local control channel. Fixes, tests and hardware notes
 are welcome too.
 
-## Adding a driver
+## Adding a driver (a plugin)
 
-A driver is one small class. The panel only ever calls these methods
+Each kind of device the panel controls is a plugin: one driver file in
+`wallvol/drivers/`. A driver is one small class. The panel only ever calls these methods
 (`wallvol/drivers/base.py`), with the level on a 0-100 scale:
 
 | Method | Must |
@@ -24,7 +25,7 @@ Class attributes tell the panel how to show the device:
 | Attribute | Meaning |
 |---|---|
 | `kind` | the `"driver"` name in config.json |
-| `brand` | shown under the device name in menus and setup |
+| `brand` | what kind of device it is: shown under the device's location on the screen and in menus and setup, unless discovery found the exact model |
 | `control` | `"level"` (percentage), `"temperature"` (a target from `display_min` to `display_max`, shown with `unit`), or `"switch"` (0 = off, above = on) |
 | `unit`, `display_min`, `display_max` | for temperature devices, e.g. `"°F"`, 110, 195 (drivers report °F; the panel converts when the home is set to °C) |
 | `audio` | `True` for speakers: they take part in Master Volume |
@@ -37,11 +38,29 @@ Steps:
 
 1. Add `wallvol/drivers/<brand>.py` with a `Driver` subclass and a `kind`.
    Look at `sonos.py` (simplest) and `syng.py` (WebSocket) for the shape.
-2. Register it in `wallvol/drivers/__init__.py`.
+2. Register it in `wallvol/drivers/__init__.py`, and describe it for the
+   page's **Works With** tab with a `PLUGIN` dict near the top of the file (a plain
+   literal; `wallvol/plugins.py` reads it without importing your driver):
+   ```python
+   PLUGIN = {
+       "name": "Sonos",
+       "controls": "The volume of one Sonos or group.",
+       "models": ["Any Sonos speaker"],
+       "connects": "Found on your Wi-Fi. Nothing to sign in to.",
+       "status": "Included",
+       "official": False,   # True only if it uses the maker's official API
+       "api": "Workaround: Sonos's local control, not its published cloud API.",
+   }
+   ```
+   Works With adds `api` (official or a workaround, in words) to the card's third line. The tab, and the web demo's `plugins.json`, pick it up by themselves.
+   `tests/test_plugins.py` fails if a driver has none.
 3. If the speaker can be found on the network, add it to
-   `wallvol/discover.py`.
+   `wallvol/discover.py`, with its `model` when the network reports one (e.g.
+   a HomePod's "HomePod Mini"); the screen shows it under the location.
 4. Test it with the web prototype (`./run.sh`) on a real device (a speaker:
-   while another device is streaming to it). Run `tests/e2e_test.py` too.
+   while another device is streaming to it). Run `uv run tests/run_all.py` too (`--quick` for the rules and unit tests only).
+   If the driver needs a new package, add it with `uv add <pkg>` and commit
+   `uv.lock` with it.
 5. Add a section to `docs/FINDINGS.md`: how control works, what you tested,
    what didn't work, and anything a firmware port needs to know.
 

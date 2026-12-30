@@ -34,6 +34,23 @@ the real iOS app needs before TestFlight, are in place.
 | Watch app (sauna) | watchOS app, Keychain, WatchConnectivity to get the login from the iPhone | Developer Program to install on a real watch |
 | Unlock with Apple Wallet (a "Home Key" in Wallet) | Only for HomeKit locks through MFi | MFi; not planned |
 
+## The setup code
+
+- **Apple's pattern.** Apple Watch pairing and iPhone Quick Start show an
+  animated pattern that the other device's camera reads. It carries a pairing
+  secret, and only Apple's own software reads it (Apple Platform Security
+  guide).
+- **Ours** is a standard QR code, drawn as light dots on the black screen, so
+  any phone camera reads it. A custom Aptik pattern would need our own app to
+  read it.
+
+## A web app instead of a native app?
+
+An Aptik web app (added to the Home Screen) could use the camera and control
+panels over Wi-Fi. But browsers on iPhone have no Web Bluetooth and no Web
+NFC, so the Bluetooth setup handoff and the NFC unlock need the native App
+Clip / app (or, for setup, the panel's own setup Wi-Fi network).
+
 ## Sharing passwords (HUUM, Traeger, AirPlay)
 
 **Yes, mostly, and without extra programs.**

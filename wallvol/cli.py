@@ -15,7 +15,7 @@ from .store import Store, find_home
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="wallvol", description="Wall volume panel prototype",
+    parser = argparse.ArgumentParser(prog="wallvol", description="Aptik Model 1 panel prototype",
                                      formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     parser.add_argument("command", nargs="?", default="serve", choices=["serve", "discover", "reset"])
     parser.add_argument("--home", help="settings folder (default: ./ if it has config.json, else ~/.wallvol)")

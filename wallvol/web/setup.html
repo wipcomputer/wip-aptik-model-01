@@ -23,16 +23,41 @@
   footer:has(.primary[hidden]) { display: none; }
   h1 { font-size: 26px; margin: 8px 0 2px; letter-spacing: -.01em; }
   p { margin: 0; color: var(--muted); font-size: 15px; }
+  .item.empty { color: var(--muted); cursor: default; min-height: 52px; }
+  .item.ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; background: var(--card, #fff);
+                border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); opacity: .95; }
+  .item.lifted { opacity: .35; }
+  .slot.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .item[data-i] { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .item.empty .name { color: var(--muted); grid-column: 2; }
+  /* An empty knob slot's icon: a tiny Aptik, its knobs and screen; the slot's own knob in full, the rest faint */
+  .mini-ico { width: 32px; height: 32px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center;
+              gap: 2px; background: linear-gradient(180deg, #e3e5e7, #c3c6c9); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+  .mini-ico i { width: 6px; height: 6px; border-radius: 50%; background: repeating-conic-gradient(#f4f5f6 0 30deg, #8e9297 30deg 60deg);
+                box-shadow: 0 0 0 .5px rgba(0,0,0,.25); opacity: .35; }
+  .mini-ico i.on { opacity: 1; }
+  .mini-ico b { width: 6px; height: 14px; margin-left: 1px; background: #0a0a0a; border-radius: 1px; }
+  .item.note-row .name { grid-column: 1 / -1; padding: 6px 4px; white-space: normal; line-height: 1.4; }
+  /* links as on wip.computer: plain ones fade on hover; one in a line of text is blue, underlined by a thin line */
+  a { color: inherit; text-decoration: none; transition: opacity 200ms ease; }
+  a:hover { opacity: .65; }
+  .item.note-row a { color: #0033ff; text-decoration: none; border-bottom: 1px solid currentColor; transition: color 180ms ease; }
+  .item.note-row a:hover { color: #0029cc; opacity: 1; }
   .step { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  /* Back as on iOS: a round glass button with a chevron, top left, above the title */
+  .back { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 18px; padding: 0;
+          border-radius: 50%; border: 1px solid rgba(0,0,0,.08); background: rgba(255,255,255,.75);
+          -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+          box-shadow: 0 2px 10px rgba(0,0,0,.08); color: #1d1d1f; cursor: pointer; }
+  .back:active { transform: scale(.94); }
+  .back svg { width: 20px; height: 20px; }
+  @media (prefers-color-scheme: dark) { .back { background: rgba(60,60,64,.7); border-color: rgba(255,255,255,.12); color: #f2f2f7; } }
   .hero { display: flex; justify-content: center; padding: 18px 0 6px; }
   .mini-plate { width: 120px; aspect-ratio: 1; border-radius: 6px; background: linear-gradient(180deg, #e3e5e7, #c3c6c9); position: relative; box-shadow: 0 8px 20px rgba(0,0,0,.15); }
   .mini-plate .k { position: absolute; left: 22%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); margin-left: 9px; border-radius: 50%; background: repeating-conic-gradient(#f4f5f6 0 6deg, #9a9ea2 6deg 12deg); }
   .mini-plate .s { position: absolute; right: 16%; top: 50%; width: 26px; height: 52px; transform: translateY(-50%); background: #0a0a0a; border-radius: 2px; }
   .section { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 8px 4px -8px; }
   .list { background: var(--card); border-radius: 12px; overflow: hidden; min-width: 0; }
-  /* the demo devices open in their own block: same spacing as the page (the heading's
-     negative margin relies on the 14 px gap) */
-  #demoList:not([hidden]) { display: flex; flex-direction: column; gap: 14px; }
   /* no button at the bottom: keep the last card clear of the screen's rounded corner */
   body:has(#next[hidden]) main { padding-bottom: 44px; }
   .item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 9px 12px; border: 0;
@@ -52,6 +77,9 @@
   .field input { width: 100%; border: 0; background: none; color: inherit; font: inherit; padding: 4px 0 10px; outline: none; }
   .note { font-size: 13px; }
   .error { color: var(--red); font-size: 14px; }
+  /* Names: saved in place, a quiet confirmation under the fields that fades away */
+  .saved { color: #34c759; font-size: 14px; font-weight: 500; transition: opacity .4s ease; }
+  .saved.out { opacity: 0; }
   footer { padding: 12px 18px 28px; }
   .primary { width: 100%; padding: 15px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 600 17px var(--font); cursor: pointer; }
   .primary:disabled { opacity: .5; cursor: default; }
@@ -67,20 +95,22 @@
 <script src="/api.js"></script>
 <script>
 const BRAND = { homepod: 'HomePod', sonos: 'Sonos', syng: 'Syng' };
+// The web demo (virtual.js): only demo devices, and a public page never asks for a real login
+const VIRTUAL = !!window.WALLVOL_VIRTUAL;
 const $ = id => document.getElementById(id);
 const main = $('main'), next = $('next');
 const flow = { speakers: null, choice: null, askPassword: false };
 const QS = new URLSearchParams(location.search);
 const ADDING = QS.get('mode') === 'add';   // panel already set up
-const KNOB = +(QS.get('knob') || 0);       // which knob the new device is for
+let KNOB = +(QS.get('knob') || 0);       // which knob the new device is for
 const STEPS = ADDING ? 2 : 3;
 const stepLabel = n => `Step ${ADDING ? n - 1 : n} of ${STEPS}`;
 const PANEL = new URLSearchParams(location.search).get('panel') || 'panel-1';
 const P = `/api/panels/${encodeURIComponent(PANEL)}`;
 // The panel hands this iPhone a secret unlock key at setup (Keychain in the
 // real app; this browser's storage in the demo). Used by /unlock.
-function keepKey(r) {
-  if (r && r.unlock_key) try { localStorage.setItem(`wallvol.key.${PANEL}`, r.unlock_key); } catch {}
+function keepKey(r, panel = PANEL) {
+  if (r && r.unlock_key) try { localStorage.setItem(`wallvol.key.${panel}`, r.unlock_key); } catch {}
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -90,7 +120,11 @@ async function api(path, body) {
   if (!r.ok || j.ok === false) throw Object.assign(new Error(j.error || `HTTP ${r.status}`), { needPassword: !!j.need_password });
   return j;
 }
+// Each screen shown bumps this, so a screen still loading (a scan, a name lookup) knows when
+// the user has moved on (‹ Back) and doesn't take the screen over when it finishes
+let view = 0;
 function show(html, button, onNext) {
+  view++;
   main.innerHTML = html;
   next.hidden = !button;
   next.disabled = false;
@@ -98,70 +132,210 @@ function show(html, button, onNext) {
   next.onclick = onNext;
 }
 
-// 1. The App Clip card, found over Bluetooth
-function intro() {
-  show(`<div class="hero"><div class="mini-plate"><div class="k"></div><div class="s"></div></div></div>
-    <div class="step">Wall Volume Panel</div>
-    <h1>Set up your panel</h1>
-    <p>The panel is close by. Setup takes about a minute: it joins your Wi-Fi, then you choose what it controls.</p>`,
-    'Continue', wifi);
-}
-
-// 2. Wi-Fi handoff (the phone sends its network to the panel over Bluetooth)
+// 1. "Set up your Aptik" with its picture, and the Wi-Fi handoff (the phone sends its
+// network to the panel over Bluetooth) on the same screen: no intro screen first (Parker, 2026-10-15)
 async function wifi() {
   next.disabled = true;
   try { await api(`${P}/setup/begin`, {}); } catch {}
-  show(`<div class="step">Step 1 of 3</div>
-    <h1>Wi-Fi</h1>
-    <p>The panel will join the same Wi-Fi network as this iPhone. You won't need to type the password.</p>
+  show(`<div class="hero"><div class="mini-plate"><div class="k"></div><div class="s"></div></div></div>
+    <div class="step">Step 1 of 3 · Wi-Fi</div>
+    <h1>Set up your Aptik</h1>
+    <p>It joins the same Wi-Fi as this iPhone. No password to type.</p>
     <div class="list">${row(ICONS.wifi, 'Your home network', 'Shared from this iPhone', '✓', 'disabled')}</div>
-    <p class="note">In this prototype the computer running the server is already on your network, so this step is simulated.</p>`,
-    'Join Network', scan);
+    <p class="note">${VIRTUAL ? 'In the web demo the panel joins a virtual home network.' : 'In this prototype the computer running the server is already on your network, so this step is simulated.'}</p>`,
+    'Join Network', () => scan());
 }
 
-// 3. Pick a device: network scan, add by code/account, or demo devices
-async function scan() {
-  show(`<div class="step">${stepLabel(2)}</div>
+// 2. Scan: what's on the network (real devices and plugged-in demo devices), then the
+// device list below; or a device added by code or account. Step 2's back goes to Wi-Fi (step 1); adding a device has no Wi-Fi step, so no back there
+const BACK_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
+const backToWifi = () => ADDING ? '' : `<button class="back" data-back="wifi" aria-label="Back">${BACK_ICON}</button>`;
+document.addEventListener('click', e => { if (e.target.closest('[data-back="wifi"]')) wifi(); });
+
+// 2. The device list, the hub of setup: every knob of every panel in the home (each with its
+// default device, or a slot to drop one on), then "Added to Aptik" (the home's devices on no
+// knob), then "On your network" (not added yet). Adding a device comes back here, so every
+// device on the network can be added one after another, then dragged onto knobs as defaults.
+async function scan(note = '') {
+  show(`${backToWifi()}<div class="step">${stepLabel(2)}</div>
     <h1>${ADDING ? 'Add a device' : 'Choose a device'}</h1>
     <p>Looking for devices on your network…</p>
     <div class="spinner" style="margin-top:24px"></div>`, null);
+  const mine = view;
   try {
     flow.speakers = await api(`${P}/setup/scan`);
+    if (mine !== view) return;                // went back while it scanned
   } catch (e) {
-    show(`<div class="step">${stepLabel(2)}</div><h1>${ADDING ? 'Add a device' : 'Choose a device'}</h1><p class="error">${esc(e.message)}</p>`, 'Try Again', scan);
+    if (mine !== view) return;
+    show(`${backToWifi()}<div class="step">${stepLabel(2)}</div><h1>${ADDING ? 'Add a device' : 'Choose a device'}</h1><p class="error">${esc(e.message)}</p>`, 'Try Again', () => scan());
     return;
   }
-  if (!flow.speakers.length) {
-    show(`<div class="step">${stepLabel(2)}</div><h1>No devices found</h1>
-      <p>Make sure your devices are on and on this network.</p>`, 'Scan Again', scan);
-    return;
-  }
-  // Group the scan: already in this home, found on the network, demo devices
-  const rows = (list) => list.map(({ s, i }) => row(iconFor(s.driver), s.name,
-      [s.brand || BRAND[s.driver] || s.driver, s.simulated ? '' : s.host].filter(Boolean).join(' · '),
-      s.set_up ? 'Set up' : s.needs_password && !s.password_saved ? 'Password' : '', `data-i="${i}"`)).join('');
+  return deviceList(note);
+}
+
+const panelLabel = (x, i) => x.name || `Wall Panel ${i + 1}`;
+// "Default Knob Target" on a one-knob panel, "Default Knob 2 Target" when it has more (never "Knob 1" alone)
+const knobLabel = (x, ki) => ((x && x.knobs) || []).length > 1 ? `Default Knob ${ki + 1} Target` : 'Default Knob Target';
+let listTimer = null, onList = -1;
+// The panel page points an open phone at another knob without reloading it (its list and what
+// was just added stay): the next device added goes on that knob while it's empty
+window.aptikTarget = (knob, query) => {
+  KNOB = knob; flow.targetUsed = false;        // the next device picked goes on this knob
+  const url = new URL(location.href);
+  if (query) url.search = query; else url.searchParams.set('knob', knob);
+  history.replaceState(history.state, '', url);
+  if (onList === view) deviceList();
+  return true;
+};
+async function deviceList(note = '') {
+  if (typeof note !== 'string') note = '';     // never a click event used as a handler: it showed "[object PointerEvent]"
+  const mine = view;
+  let demo = [], panelList = [];
+  try { [demo, panelList] = await Promise.all([api('/api/demo').then(r => r.devices), api('/api/panels').then(r => r.panels)]); } catch {}
+  if (mine !== view) return;
+  flow.panels = panelList;
+  const here = Math.max(0, panelList.findIndex(x => x.id === PANEL));
+  // this panel first, then the others
+  const order = panelList.map((x, i) => ({ x, i })).sort((u, v) => (u.i === here ? -1 : v.i === here ? 1 : u.i - v.i));
+  const unplugged = demo.filter(d => !d.plugged).length;
   const all = flow.speakers.map((s, i) => ({ s, i }));
-  const inHome = all.filter(x => x.s.set_up);
-  const network = all.filter(x => !x.s.set_up && !x.s.simulated);
-  const demo = all.filter(x => !x.s.set_up && x.s.simulated);
-  show(`<div class="step">${stepLabel(2)}</div>
-    <h1>${ADDING ? 'Add a device' : 'Choose a device'}</h1>
-    <p>For knob ${KNOB + 1}${ADDING ? '' : '. You can add more later'}.</p>
-    ${inHome.length ? `<div class="section">In your home</div><div class="list">${rows(inHome)}</div>` : ''}
-    ${network.length ? `<div class="section">On your network</div><div class="list">${rows(network)}</div>` : ''}
-    <div class="section">Add by code or account</div>
+  const onAKnob = new Set(panelList.flatMap(x => (x.knobs || []).map(k => k.speaker && k.speaker.id)).filter(Boolean));
+  const rows = list => list.map(({ s, i }) => row(iconFor(s.driver), s.name,
+      [s.brand || BRAND[s.driver] || s.driver, s.simulated ? 'demo' : s.host].filter(Boolean).join(' · '),
+      s.needs_password && !s.password_saved && !s.set_up ? 'Password' : '', `data-i="${i}"`)).join('');
+  // Master Volume (all the speakers together), once the home has two or more, as on the panel:
+  // under Installed on Aptik, and a knob's default if one is set to it. Hold and drag it onto a knob.
+  const hasMaster = panelList.some(x => (x.devices || []).some(d => d.id === MASTER.id));
+  const masterRow = () => row(ICONS.speaker, MASTER.name, 'All your speakers together', '', 'data-master="1"');
+  const slots = order.map(({ x, i }) => (x.knobs || []).map((k, ki) => {
+    const id = k.speaker && k.speaker.id, items = id ? all.filter(d => d.s.id === id) : [];
+    return `<div class="section">${esc(panelLabel(x, i))} · ${knobLabel(x, ki)}</div>
+      <div class="list slot" data-panel="${esc(x.id)}" data-knob="${ki}">${id === MASTER.id ? masterRow() : items.length ? rows(items)
+        : `<div class="item empty"><span class="mini-ico" aria-hidden="true">${x.knobs.map((_, j) => `<i${j === ki ? ' class="on"' : ''}></i>`).join('')}<b></b></span><span class="name">Drag a device here</span></div>`}</div>`;
+  }).join('')).join('');
+  const added = all.filter(x => x.s.set_up || onAKnob.has(x.s.id));       // everything installed, on a knob or not
+  const network = all.filter(x => !x.s.set_up && !onAKnob.has(x.s.id));
+  const nothing = VIRTUAL
+    ? 'Every demo device is installed. To use your own speakers, <a href="#" id="toHome">install the virtual panel <span aria-hidden="true">→</span></a>'
+    : 'Nothing else found. Make sure your devices are on and on this Wi-Fi network.';
+  show(`${backToWifi()}<div class="step">${stepLabel(2)}</div>
+    <h1>Your devices</h1>
+    ${note ? `<p class="saved" id="added">${note}</p>` : ''}
+    <p class="note">Tap a device to install it. Hold and drag installed devices to set default for knob.</p>
+    ${slots}
+    ${added.length ? `<div class="section">Installed on Aptik</div><div class="list">${rows(added)}${hasMaster ? masterRow() : ''}</div>` : ''}
+    <div class="section">On your network · not installed on Aptik</div>
+    <div class="list">${network.length ? rows(network)
+      : `<div class="item empty note-row" id="nothing"><span class="name">${nothing}</span></div>`}</div>
+    <div class="list">
+      ${unplugged ? row(ICONS.demo, 'Plug in the demo devices', 'Virtual speakers, a sauna, a grill and lights', '', 'id="plugDemo"') : ''}
+      ${row(ICONS.wifi, 'Scan again', '', '', 'id="rescan"')}
+    </div>
+    ${VIRTUAL ? '' : `<div class="section">Add by code or account</div>
     <div class="list">
       ${row(ICONS.plug, 'Matter device', 'Plugs, lights, dimmers · pairing code', '', 'id="addMatter"')}
       ${row(ICONS.sauna, 'HUUM sauna', 'Sign in with your HUUM account', '', 'id="addHuum"')}
       ${row(ICONS.grill, 'Traeger grill', 'Sign in with your Traeger account', '', 'id="addTraeger"')}
-    </div>
-    ${demo.length ? `<div class="list" id="demoToggle">${row(ICONS.demo, 'Show demo devices', 'Simulated sauna, grill and lights, to try the panel without them', '', 'id="showDemo"')}</div>
-      <div id="demoList" hidden><div class="section">Demo devices (simulated)</div><div class="list">${rows(demo)}</div></div>` : ''}`, null);
-  main.querySelectorAll('.item[data-i]').forEach(b => b.onclick = () => { flow.choice = flow.speakers[+b.dataset.i]; flow.askPassword = false; name(); });
-  $('addMatter').onclick = () => matter();
-  if ($('showDemo')) $('showDemo').onclick = () => { $('demoToggle').hidden = true; $('demoList').hidden = false; };
-  $('addHuum').onclick = () => account('huum');
-  $('addTraeger').onclick = () => account('traeger');
+    </div>`}`, 'Done', done);
+  main.querySelectorAll('.item[data-master]').forEach(holdToDrag);   // drag only: it has nothing to name
+  main.querySelectorAll('.item[data-i]').forEach(b => {
+    b.onclick = () => { if (dragged) return; flow.choice = flow.speakers[+b.dataset.i]; flow.assign = null; flow.askPassword = false; name(); };
+    holdToDrag(b);
+  });
+  if ($('plugDemo')) $('plugDemo').onclick = async () => { await api('/api/demo/all', { plugged: true }); scan(); };
+  // Web demo: close the phone and open "Run at home" on the page, like the link at the top
+  if ($('toHome')) $('toHome').onclick = e => {
+    e.preventDefault(); done();
+    try { window.parent.document.getElementById('toHome').click(); } catch {}
+  };
+  $('rescan').onclick = () => scan();
+  if (!VIRTUAL) {
+    $('addMatter').onclick = () => matter();
+    $('addHuum').onclick = () => account('huum');
+    $('addTraeger').onclick = () => account('traeger');
+  }
+  // Panels added (or knobs changed) on the page show up here while it's open
+  const shown = view;
+  onList = shown;
+  const key = JSON.stringify(panelList.map(x => [x.id, x.name, (x.knobs || []).map(k => k.speaker && k.speaker.id)]));
+  clearInterval(listTimer);
+  listTimer = setInterval(async () => {
+    if (view !== shown) { clearInterval(listTimer); return; }
+    try {
+      const now = (await api('/api/panels')).panels;
+      if (view !== shown) return clearInterval(listTimer);
+      if (JSON.stringify(now.map(x => [x.id, x.name, (x.knobs || []).map(k => k.speaker && k.speaker.id)])) !== key) deviceList();
+    } catch {}
+  }, 2500);
+}
+
+// Hold a device for a moment, then drag it onto a knob's slot: it becomes that knob's device.
+// (A plain tap still opens it; scrolling still scrolls.)
+let dragged = null;
+const MASTER = { id: 'master', name: 'Master Volume' };   // the panel's own device for every speaker at once
+function holdToDrag(item) {
+  let timer = null, ghost = null, start = null;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  item.addEventListener('pointerdown', e => {
+    start = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(() => {
+      dragged = item.dataset.master ? MASTER : flow.speakers[+item.dataset.i];
+      item.setPointerCapture(e.pointerId);
+      ghost = item.cloneNode(true);
+      ghost.className = 'item ghost';
+      ghost.style.width = item.offsetWidth + 'px';
+      document.body.appendChild(ghost);
+      move(e);
+      item.classList.add('lifted');
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 350);
+  });
+  const slotAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.slot'); };
+  const move = e => {
+    if (!ghost) {
+      if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) cancel();   // a scroll, not a hold
+      return;
+    }
+    e.preventDefault();
+    ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - 28}px)`;
+    ghost.hidden = true; const slot = slotAt(e.clientX, e.clientY); ghost.hidden = false;
+    main.querySelectorAll('.slot').forEach(s => s.classList.toggle('over', s === slot));
+  };
+  item.addEventListener('pointermove', move);
+  const end = async e => {
+    cancel();
+    if (!ghost) return;
+    ghost.hidden = true; const slot = slotAt(e.clientX, e.clientY); ghost.remove(); ghost = null;
+    item.classList.remove('lifted');
+    main.querySelectorAll('.slot').forEach(s => s.classList.remove('over'));
+    const choice = dragged;
+    setTimeout(() => { dragged = null; }, 0);   // the click that follows a drop isn't a tap
+    if (!slot) return;
+    const assign = { panel: slot.dataset.panel, knob: +slot.dataset.knob };
+    if (choice === MASTER) {                     // not a device to install: point the knob at it
+      try { await api(`/api/panels/${encodeURIComponent(assign.panel)}/select`, { speaker: MASTER.id, knob: assign.knob }); }
+      catch (err) { return deviceList(esc(err.message)); }
+      return deviceList(`✓ ${MASTER.name} on ${esc(slot.previousElementSibling.textContent)}`);
+    }
+    if (choice.set_up) {                         // already added: just make it that knob's device
+      try { keepKey(await api(`/api/panels/${encodeURIComponent(assign.panel)}/setup/finish`, { speaker: choice.id, knob: assign.knob }), assign.panel); }
+      catch (err) { return deviceList(esc(err.message)); }
+      return deviceList(`✓ ${esc(choice.location || choice.name)} on ${esc(slot.previousElementSibling.textContent)}`);
+    }
+    flow.choice = choice; flow.assign = assign; flow.askPassword = false;   // not added yet: its names first
+    name();
+  };
+  item.addEventListener('pointerup', end);
+  item.addEventListener('pointercancel', end);
+}
+
+// Done: back to the panel (the phone frame closes); on a real phone, the end screen
+function done() {
+  clearInterval(listTimer);
+  try { if (window.parent !== window && window.parent.document.getElementById('phone')) {
+    window.parent.document.getElementById('phone').classList.remove('open'); return; } } catch {}
+  show(`<div class="done">✓</div><h1 style="text-align:center">All set</h1>
+    <p style="text-align:center">Turn a knob to control its device. Triple-click a knob for its menu.</p>`, null);
 }
 
 // List rows: a coloured icon, name, one subtitle line, an optional badge
@@ -191,16 +365,24 @@ function row(icon, title, subtitle, badge, attrs) {
     <span class="badge">${esc(badge)}<span class="chev">›</span></span></button>`;
 }
 
-// Cloud accounts (HUUM sauna). The login is checked once and kept only in the
+// Cloud accounts (HUUM sauna, Traeger grill). The login is checked once and kept only in the
 // local settings on this computer (the real product: on the panel).
 const ACCOUNTS = {
-  huum: { title: 'Connect a HUUM sauna', app: 'HUUM', name: 'Sauna', example: 'Crane Sauna',
+  huum: { title: 'Connect a HUUM sauna', app: 'HUUM', name: 'Sauna', example: 'Backyard Sauna',
           about: 'The knob sets the target temperature; a long press on the screen starts or stops the sauna, and a ring counts down the session. It won\'t start while the sauna door is open.' },
   traeger: { title: 'Connect a Traeger grill', app: 'Traeger', name: 'Grill', example: 'Backyard Grill',
              about: 'The panel shows the grill and probe temperatures and can change the set temperature while the grill is cooking. For safety it never starts or shuts down the grill.' },
 };
 function account(service, error, user = '', label = '') {
   const a = ACCOUNTS[service];
+  if (VIRTUAL) {   // no accounts on a public page: the demo sauna and grill stand in
+    show(`<div class="step">${stepLabel(3)}</div>
+      <h1>${a.title}</h1>
+      <p>${a.about}</p>
+      <p class="note">At home you sign in with your ${a.app} account. This web demo has a demo ${a.name.toLowerCase()} instead: plug it in and pick it from the list.</p>`,
+      'Find Devices', () => scan());
+    return;
+  }
   show(`<div class="step">${stepLabel(3)}</div>
     <h1>${a.title}</h1>
     <p>Sign in with the email and password you use in the ${a.app} app. ${a.about}</p>
@@ -212,36 +394,44 @@ function account(service, error, user = '', label = '') {
     ${error ? `<p class="error">${esc(error)}</p>` : ''}`, 'Sign In', () => accountFinish(service));
 }
 async function accountFinish(service) {
-  const user = $('auser').value.trim(), pass = $('apass').value, label = $('aname').value.trim() || ACCOUNTS[service].name;
+  const user = $('auser').value.trim(), pass = $('apass').value;
+  const label = $('aname').value.trim() || ACCOUNTS[service].name;
   if (!user || !pass) { account(service, 'Enter your email and password.', user, label); return; }
   next.disabled = true; next.textContent = 'Signing in…';
   let r;
   try { r = await api(`${P}/setup/account`, { service, username: user, password: pass, name: label, knob: KNOB }); keepKey(r); }
   catch (e) { account(service, e.message, user, label); return; }
-  show(`<div class="done">✓</div>
-    <h1 style="text-align:center">${esc(r.devices[0])} is ready</h1>
-    <p style="text-align:center">${service === 'traeger' ? 'Turn the knob to change the set temperature while the grill is cooking.' : 'Turn the knob to set the temperature. Hold the knob, or the ring on the screen, to start or stop it.'}</p>`, null);
+  scan(`✓ ${esc(r.devices[0])} installed on Aptik`);   // back to the list (rescanned, so it shows up)
 }
 
 // Settings → Name on the panel: typing happens here on the iPhone, not with the knob
 async function rename(error = '') {
   const id = QS.get('device');
-  let name = '';
+  let name = '', location = '';
+  const panel = await panelOwn();
   try {
-    const j = await (await fetch('/api/panels')).json();
+    const j = await api('/api/panels');
     const p = j.panels.find(x => x.id === PANEL) || j.panels[0];
-    name = ((p.devices || []).find(d => d.id === id) || {}).room || '';
+    const d = (p.devices || []).find(d => d.id === id) || {};
+    name = d.room || ''; location = d.location || d.room || '';
   } catch {}
-  show(`<h1>Name</h1>
-    <p>The name shown on every panel in your home. Use the name it has in the maker's app, so it's the same everywhere.</p>
-    <div class="field"><label for="rname">Name</label><input id="rname" maxlength="24" autocomplete="off" value="${esc(name)}"></div>
+  show(`<h1>Names</h1>
+    <p>The location shows at the top of the panel's screen.</p>
+    ${nameFields(panel, location, name, { loc: 'rloc', room: 'rname' })}
+    <p class="saved" id="saved" hidden>✓ Saved</p>
     ${error ? `<p class="error">${esc(error)}</p>` : ''}`, 'Save', async () => {
-    const value = $('rname').value.trim();
-    if (!value) { rename('Enter a name.'); return; }
+    const value = $('rname').value.trim(), where = $('rloc').value.trim();
+    if (!value) { rename('Enter a device name.'); return; }
     next.disabled = true;
-    try { await api(`/api/devices/${encodeURIComponent(id)}/rename`, { name: value }); }
-    catch (e) { rename(e.message); return; }
-    show(`<div class="done">✓</div><h1 style="text-align:center">Renamed to ${esc(value)}</h1>`, null);
+    try {
+      await savePanelName(panel);
+      await api(`/api/devices/${encodeURIComponent(id)}/rename`, { name: value, location: where });
+    } catch (e) { rename(e.message); return; }
+    // stays on this screen: the fields keep what was saved, and a note confirms it
+    next.disabled = false;
+    const note = $('saved');
+    note.hidden = false; note.classList.remove('out');
+    clearTimeout(note.timer); note.timer = setTimeout(() => note.classList.add('out'), 2500);
   });
 }
 
@@ -263,49 +453,91 @@ async function matterFinish() {
   let r;
   try { r = await api(`${P}/setup/matter`, { code, name: label, knob: KNOB }); keepKey(r); }
   catch (e) { matter(e.message, code, label); return; }
-  show(`<div class="done">✓</div>
-    <h1 style="text-align:center">${esc(r.devices.join(' and '))} ${r.devices.length > 1 ? 'are' : 'is'} ready</h1>
-    <p style="text-align:center">Turn the knob to control it. Triple-click a knob to switch devices or add another.</p>`, null);
+  scan(`✓ ${esc(r.devices.join(' and '))} installed on Aptik`);   // back to the list (rescanned, so they show up)
 }
 
-// 4. Name the room, and pair if it's a HomePod with an AirPlay password
+// 3. Name it, and pair if it's a HomePod with an AirPlay password
 const needsTyping = () => flow.choice.needs_password && (!flow.choice.password_saved || flow.askPassword);
-function name(error) {
-  const s = flow.choice;
-  show(`<div class="step">${stepLabel(3)}</div>
+// Three names, each its own thing: the Panel Name (this panel, e.g. "Kitchen wall";
+// empty = "Wall Panel N"), the Location Name (where the device is, shown at the top
+// of the panel's screen) and the Device Name (what the device is called).
+async function panelOwn() {
+  try {
+    const list = (await api('/api/panels')).panels, i = list.findIndex(x => x.id === PANEL);
+    return { name: list[i].name || '', label: `Wall Panel ${i + 1}` };
+  } catch { return { name: '', label: 'this panel' }; }
+}
+const nameFields = (panel, location, device, ids = { loc: 'loc', room: 'room' }) => `
+    <div class="field"><label for="pname">Panel Name</label><input id="pname" maxlength="24" autocomplete="off" placeholder="${esc(panel.label)}" value="${esc(panel.name)}"></div>
+    <div class="field"><label for="${ids.loc}">Location Name</label><input id="${ids.loc}" maxlength="24" autocomplete="off" placeholder="e.g. Den" value="${esc(location)}"></div>
+    <div class="field"><label for="${ids.room}">Device Name</label><input id="${ids.room}" maxlength="24" autocomplete="off" value="${esc(device)}"></div>`;
+async function savePanelName(panel) {
+  const value = $('pname').value.trim();
+  if (value !== panel.name) { await api(`${P}/name`, { name: value }); panel.name = value; }
+}
+
+async function name(error) {
+  // Claim the screen at once: the list's refresh (or a load still running) won't redraw over
+  // this tap, and the list's Done can't be tapped while it loads
+  const s = flow.choice, mine = ++view;
+  next.hidden = true;
+  if (!flow.panel) flow.panel = await panelOwn();
+  if (mine !== view) return;                  // went back while it loaded
+  // Defaults come from the device, never from the panel's name: the Location Name is
+  // where the device is (the location it has, else its own name: Backyard), the Device
+  // Name is what it is (its model: Traeger grill), as its Virtual Devices card shows.
+  // A device already set up keeps the names it has.
+  if (s.location === undefined || s.location === null) s.location = s.name;
+  if (s.deviceName === undefined) s.deviceName = s.set_up ? s.room : (s.model || s.room);
+  show(`<button class="back" id="back" aria-label="Back">${BACK_ICON}</button>
+    <div class="step">${stepLabel(3)}</div>
     <h1>${esc(s.name)}</h1>
-    <p>The name shows at the top of the panel's screen.</p>
-    <div class="field"><label for="room">Name</label><input id="room" maxlength="24" value="${esc(s.room)}" autocomplete="off"></div>
+    <p>The location shows at the top of the panel's screen.</p>${nameFields(flow.panel, s.location, s.deviceName)}
     ${needsTyping() ? `
       <div class="field"><label for="pw">AirPlay password</label><input id="pw" type="password" autocomplete="off"></div>
       <p class="note">${flow.askPassword ? 'The saved password didn\'t work. Maybe it was changed in the Home app. ' : ''}Your Apple Home's AirPlay password (Home app → Home Settings → Speakers & TV). You enter it once; other HomePods in this home use it automatically. Wrong passwords make the HomePod refuse pairing for longer each time, so check it first.</p>`
       : s.needs_password ? `<p class="note">Uses your home's saved AirPlay password.</p>` : ''}
     ${error ? `<p class="error">${esc(error)}</p>` : ''}`,
-    'Finish Setup', finish);
+    s.set_up ? 'Save' : 'Install on Aptik', finish);
+  $('back').onclick = () => deviceList();    // back to the device list, to pick another
 }
 
 async function finish() {
-  const room = $('room').value.trim() || flow.choice.room;
+  const room = $('room').value.trim() || flow.choice.deviceName || flow.choice.room;
+  flow.choice.deviceName = room;
+  const location = $('loc').value.trim();
+  flow.choice.location = location;        // kept if the step shows again (password, error)
   const password = needsTyping() ? $('pw').value : undefined;
   if (needsTyping() && !password) { name('Enter the AirPlay password.'); return; }
   next.disabled = true;
   next.textContent = flow.choice.needs_password ? 'Pairing…' : 'Saving…';
+  // Which knob it goes on: the one it was dropped on; else the knob whose code was scanned, only
+  // while that knob has no default yet (installing never replaces a default: the first device
+  // installed for a knob becomes its default, the rest are just available, to drag onto knobs)
+  const mine = (flow.panels || []).find(x => x.id === PANEL);
+  const targetEmpty = !mine || !(mine.knobs && mine.knobs[KNOB] && mine.knobs[KNOB].speaker);
+  const assign = flow.assign || (!flow.targetUsed && targetEmpty ? { panel: PANEL, knob: KNOB } : null);
   try {
-    keepKey(await api(`${P}/setup/finish`, { speaker: flow.choice.id, room, password, knob: KNOB }));
+    await savePanelName(flow.panel);
+    keepKey(await api(`/api/panels/${encodeURIComponent(assign ? assign.panel : PANEL)}/setup/finish`,
+      { speaker: flow.choice.id, room, location, password, knob: assign ? assign.knob : null }), assign ? assign.panel : PANEL);
   } catch (e) {
     flow.choice.room = room;
     if (e.needPassword) flow.askPassword = true;
     name(e.message);
     return;
   }
-  show(`<div class="done">✓</div>
-    <h1 style="text-align:center">${esc(room)} is ready</h1>
-    <p style="text-align:center">Turn the knob to control it. Triple-click a knob to switch devices or add another.</p>`, null);
+  const wasAdded = flow.choice.set_up;
+  if (assign && !flow.assign) flow.targetUsed = true;
+  flow.choice.set_up = true; flow.choice.room = room; flow.assign = null;
+  const on = assign && (flow.panels || []).findIndex(x => x.id === assign.panel);
+  const where = assign ? ` and on ${esc(panelLabel(flow.panels[on] || {}, on))} · ${knobLabel(flow.panels[on], assign.knob)}` : '';
+  deviceList(`✓ ${esc(location || room)} ${wasAdded ? 'saved' : 'installed on Aptik'}${where}`);   // back on the list, named by where it is (Kitchen)
 }
 
-// "+ Add sauna" on the panel opens straight on that account's sign-in
+// mode=rename edits names; adding with kind=huum or traeger opens straight on that account's sign-in
 if (QS.get('mode') === 'rename') rename();
-else if (ADDING && ACCOUNTS[QS.get('kind')]) account(QS.get('kind')); else if (ADDING) scan(); else intro();
+else if (ADDING && ACCOUNTS[QS.get('kind')]) account(QS.get('kind')); else if (ADDING) scan(); else wifi();
 </script>
 </body>
 </html>

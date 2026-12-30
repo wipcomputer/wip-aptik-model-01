@@ -15,6 +15,14 @@
 
 static const char *TAG = "syng";
 
+// Cells present a certificate signed by Syng's private CA. Put that CA (PEM) in
+// main/drivers/syng-ca.pem (not in the repo: see firmware/README.md) and it's
+// embedded and verified. Without it the driver refuses to connect: the build
+// never turns off certificate checks.
+#ifdef WVP_HAVE_SYNG_CA
+extern const char syng_ca_pem[] asm("_binary_syng_ca_pem_start");
+#endif
+
 typedef struct {
     esp_websocket_client_handle_t ws;
     int next_id;
@@ -34,12 +42,17 @@ static esp_err_t syng_connect(device_t *dev)
         esp_websocket_client_destroy(s->ws);
         s->ws = NULL;
     }
+#ifndef WVP_HAVE_SYNG_CA
+    ESP_LOGE(TAG, "%s: Syng's CA isn't in this build (main/drivers/syng-ca.pem)", dev->host);
+    return ESP_FAIL;
+#else
     char uri[128];
     snprintf(uri, sizeof uri, "wss://%s:8765/", dev->host);
     esp_websocket_client_config_t cfg = {
         .uri = uri,
-        // The Cell's certificate is signed by Syng's private CA (not yet embedded);
-        // CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY is set for this reason.
+        .cert_pem = syng_ca_pem,
+        // Verified against Syng's CA; the name isn't checked because Cells are
+        // reached by IP address
         .skip_cert_common_name_check = true,
         .network_timeout_ms = 3000,
         .reconnect_timeout_ms = 3000,
@@ -52,6 +65,7 @@ static esp_err_t syng_connect(device_t *dev)
         return ESP_FAIL;
     }
     return ESP_OK;
+#endif
 }
 
 static bool syng_get_level(device_t *dev, float *level)

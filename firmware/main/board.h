@@ -1,5 +1,5 @@
 // Board bring-up: display (ST7789 over SPI), touch (CST816 over I2C), backlight,
-// and LVGL on top. Pins come from menuconfig (Wall Volume Panel → Pins).
+// and LVGL on top. Pins come from menuconfig (Aptik Model 1 → Pins).
 #pragma once
 
 #include "lvgl.h"

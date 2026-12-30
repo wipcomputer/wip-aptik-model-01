@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wall Volume Panel</title>
+<title>Aptik, Model 1 - Local Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap">
 <style>
   /* Look follows docs/design (Model 01 mockups) */
   :root {
-    --bg: #d6d7d9;
+    --bg: #ffffff;              /* wip.computer's background */
     --text: #1d1d1f;
     --muted-text: #6b6d70;
-    --line: #b4b6b9;
+    --line: #d9dadc;
     --plate: #cfd2d5;
     --glass: #0a0a0a;
     --red: #dc3a2f;
@@ -28,32 +28,89 @@
   body {
     background: var(--bg); color: var(--text); font-family: var(--font); font-weight: 400;
     min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-    padding: 32px 16px 48px; gap: 26px; -webkit-user-select: none; user-select: none;
+    padding: 32px 16px 48px; gap: 26px;
   }
-  .caption { font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted-text); text-align: center; line-height: 1.8; }
-  .caption b { color: var(--text); font-weight: 500; margin-right: 1.2em; }
+  /* The hero, in wip.computer's type: the headline in Georgia ("Every AI. One
+     experience."), the version under it in italic, then the site's 18 px intro */
+  .hero { width: min(760px, 100%); text-align: center; padding: 24px 0 8px; }
+  .caption { font: 400 clamp(2.75rem, 6.5vw, 5rem)/1.05 Georgia, "Times New Roman", serif; letter-spacing: -0.03em;
+             color: var(--text); margin: 0; text-wrap: balance; }
+  .hero-kind { font: italic 400 clamp(1.4rem, 2.6vw, 1.9rem)/1.2 Georgia, "Times New Roman", serif; color: var(--muted-text);
+               margin: 10px 0 28px; letter-spacing: -0.01em; }
+  .hero-sub { max-width: 560px; margin: 0 auto 32px; font-size: 18px; line-height: 1.5; color: #444; text-wrap: pretty; }
+  .hero-sub + .hero-sub { margin-top: -16px; }   /* a second paragraph sits closer */
+  .hero-ctas { display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 0 0 36px; }   /* right under the tagline */
+  .hero-ctas:empty { display: none; }
+  /* While the panel waits for setup: one blue line, centred above it, that
+     fades up once you scroll down (the space is kept, so nothing jumps) */
+  .qr-hint { color: #0a84ff; font-size: 16px; font-weight: 500; line-height: 1.4; margin: 0 0 -14px; text-align: center;
+             opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .qr-hint.in { opacity: 1; transform: none; }
+  .qr-hint.away { visibility: hidden; }   /* the phone is open: gone, but its space kept so nothing below moves */
+  @media (prefers-reduced-motion: reduce) { .qr-hint { transition: none; transform: none; } }
+  .qr-hint .arr { display: inline-block; width: 1.2em; text-align: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 20px; font: 500 14px/1 var(--wip-sans);
+         background: #0033ff; color: #fff; border: 1px solid #0033ff; border-radius: 999px; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: #0029cc; border-color: #0029cc; }
+  .btn--sm { padding: 9px 16px; font-size: 13px; }
+  /* Links as on wip.computer (its styles.css): plain ones inherit and fade on hover; a link in a line
+     of text (.letter__inline-link there) is the accent blue with a thin line under it. Buttons (.btn),
+     the hero's .link and the footer keep their own look. */
+  a { color: inherit; text-decoration: none; transition: opacity 200ms ease; }
+  a:not(.btn):hover { opacity: .65; }   /* buttons keep their own hover */
+  .pane :is(p, li, small, .pmake) a:not(.btn):not(.link), .pane-lede a {
+    color: #0033ff; text-decoration: none; border-bottom: 1px solid currentColor; transition: color 180ms ease; }
+  .pane :is(p, li, small, .pmake) a:not(.btn):not(.link):hover, .pane-lede a:hover { color: #0029cc; opacity: 1; }
+  .link { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--text); text-decoration: none; }
+  .link:hover { opacity: .65; }
 
   /* Plate: 1 unit = 1 mm. Two-gang plate ~114 mm, Decora openings 33 x 67 mm.
      --mm (px per mm) is set by the size controls; the plate never overflows the window. */
   .plate {
     --w: 114.3;   /* plate width in mm: 114.3 (2-gang), 160.3 (3-gang), 206.4 (4-gang) */
     --u: min(var(--mm, 7.35px), (100vw - 32px) / (var(--w) + 2));
-    width: calc(var(--w) * var(--u)); height: calc(114.3 * var(--u)); position: relative;
+    width: calc(var(--w) * var(--u)); height: calc(114.3 * var(--u)); position: relative; z-index: 1;
     border-radius: calc(1.6 * var(--u));
     background:
       repeating-linear-gradient(0deg, rgba(255,255,255,.22) 0 1px, rgba(0,0,0,.05) 1px 3px),
       linear-gradient(180deg, #dfe1e3, var(--plate) 60%, #c4c7ca);
     box-shadow: 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.8);
   }
+  /* More than one panel in the home: the next ones peek out behind this one on
+     the right, as rounded plates; click one to switch to it. They sit in a
+     wrapper beside the plate (not inside it), so the plate can fade on its own. */
+  .plate-wrap { --w: 114.3; --u: min(var(--mm, 7.35px), (100vw - 32px) / (var(--w) + 2)); position: relative; isolation: isolate; }
+  .peek { position: absolute; top: calc(var(--i) * 1.6 * var(--u)); bottom: calc(var(--i) * 1.6 * var(--u)); left: 0;
+          right: calc(var(--i) * -4.2 * var(--u)); z-index: calc(-1 * var(--i)); border-radius: calc(1.6 * var(--u));
+          background: linear-gradient(180deg, #e3e5e7, #cdd0d3); box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,.12);
+          border: 0; padding: 0; cursor: pointer; transition: filter .15s ease; }
+  .peek:hover { filter: brightness(1.06); }
+  /* How many knobs: roll over the bottom-right corner of the last knob's insert and a
+     soft filled shape shows there with flat icons drawn like the tape measure's: a circle
+     with + at 1 knob, a horizontal pill (− left, + right) at 2, a circle with − at 3.
+     The + sits on the corner. Nothing shows until you roll over the corner (on touch
+     screens it stays faintly visible). */
+  .gangs { position: absolute; right: -31px; bottom: -31px; padding: 18px; z-index: 3; }
+  .gangs .pill { display: flex; height: 26px; border-radius: 13px; background: rgba(255,255,255,.72);
+                 opacity: 0; transition: opacity .2s ease; }
+  .gangs:hover .pill, .gangs .pill:focus-within { opacity: 1; }
+  .gangs button { width: 26px; height: 26px; border: 0; padding: 0; border-radius: 13px; background: none;
+                  color: #55595d; cursor: pointer; display: grid; place-items: center; transition: color .15s ease, background .15s ease; }
+  .gangs button[hidden] { display: none; }
+  .gangs button svg { width: 14px; height: 14px; }
+  .gangs button:hover { color: #1d1d1f; background: rgba(0,0,0,.06); }
+  @media (hover: none) { .gangs .pill { opacity: .75; } }
   .screw {
     position: absolute; width: calc(6 * var(--u)); aspect-ratio: 1; border-radius: 50%;
     transform: translate(-50%, -50%);
     background: radial-gradient(circle at 40% 35%, #fdfdfd, #c9ccce 60%, #9a9ea2);
     box-shadow: 0 calc(.6 * var(--u)) calc(1 * var(--u)) rgba(0,0,0,.25);
-    transition: transform .25s ease-out;   /* no pointer cursor: the unscrew is an easter egg */
+    /* no pointer cursor: the unscrew is an easter egg */
   }
-  .screw.out { transition: transform .9s cubic-bezier(.4, 0, .9, .6); }   /* the last turn spins it out */
-  .screw::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 9%; background: #6f7377; border-radius: 1px; }
+  /* Only the slot turns (around the screw's centre): turning the whole head would turn its
+     shadow and highlight too, and it would look like it wobbles off centre */
+  .screw::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 9%; background: #6f7377; border-radius: 1px;
+                  transform: rotate(var(--turn, 0deg)); transition: transform .3s ease-out; }
   .insert {
     position: absolute; top: 50%; width: calc(33 * var(--u)); height: calc(60.5 * var(--u));
     transform: translate(-50%, -50%);
@@ -64,7 +121,7 @@
   .insert.left { left: 31%; } .insert.right { left: 69%; border: 0; background: none; }
   .knob.focus .face { box-shadow: 0 0 0 1px rgba(255,255,255,.7), inset 0 0 calc(1.5 * var(--u)) rgba(0,0,0,.15), 0 0 0 calc(.6 * var(--u)) rgba(255,255,255,.0); }
   /* "KNOB n" under the name, when the panel has more than one knob */
-  .kdots, .setup .knoblabel { position: absolute; top: 15%; left: 0; right: 0; text-align: center;
+  .kdots, .setup .knoblabel { position: absolute; top: 17%; left: 0; right: 0; text-align: center;
            font-size: 4.6cqw; letter-spacing: .3em; text-indent: .3em; color: rgba(255,255,255,.5); }
   .reading { position: absolute; left: 0; right: 0; top: 72.5%; text-align: center; font-size: 4.6cqw;
              letter-spacing: .22em; text-indent: .22em; color: rgba(255,255,255,.6); white-space: nowrap; }
@@ -105,13 +162,17 @@
     box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.06);
     position: relative; overflow: hidden; cursor: pointer; container-type: size;
   }
-  /* Backlight: Settings → Brightness (awake) and Dim Brightness (asleep, 5 % by default) */
+  /* Backlight: Settings → Brightness (awake) and Dim Brightness (asleep, 30 % by default) */
   .display { position: absolute; inset: 0; color: #fff; transition: opacity .35s; opacity: var(--bright, 1); }
   .display.off { opacity: var(--dim, .05); }
+  /* The device's name and, under it, what it is: set like a row of the device list */
   .room {
-    position: absolute; top: 9%; left: 0; right: 0; text-align: center;
-    font-size: 6.4cqw; letter-spacing: .32em; text-indent: .32em; color: rgba(255,255,255,.72); white-space: nowrap;
+    position: absolute; top: 7%; left: 4cqw; right: 4cqw; text-align: center;
+    font-size: 6.2cqw; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .roomsub { position: absolute; top: 12.5%; left: 4cqw; right: 4cqw; text-align: center; font-size: 4.2cqw; letter-spacing: .18em;
+             text-indent: .18em; text-transform: uppercase; color: rgba(255,255,255,.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .track { position: absolute; left: 70%; width: 5cqw; top: 22%; bottom: 29%; background: #2a2a2a; touch-action: none; cursor: ns-resize; }
   .track::before { content: ""; position: absolute; left: -9cqw; right: -9cqw; top: -4cqw; bottom: -4cqw; }  /* larger touch target */
   .fill { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; transition: height .08s linear, background .2s; }
@@ -136,11 +197,12 @@
   .code .dots i.on { background: #fff; border-color: #fff; }
   .code .msg { position: absolute; top: 24.5%; left: 0; right: 0; text-align: center; font-size: 4.2cqw; letter-spacing: .2em; text-indent: .2em; color: var(--red); min-height: 1em; }
   .code .keys { position: absolute; left: 9%; right: 9%; top: 31%; bottom: 5%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6cqw; }
-  .code .keys button { font: 300 9cqw var(--font); color: #fff; background: rgba(255,255,255,.07); border: 0; border-radius: 50%;
+  /* Like the menu, no lines: the highlighted key is bright text on a 5% white shade */
+  .code .keys button { font: 300 9cqw var(--font); color: rgba(255,255,255,.55); background: none; border: 0; border-radius: 1.2cqw;
                        aspect-ratio: 1; align-self: center; justify-self: center; width: 100%; cursor: pointer; padding: 0; }
   .code .keys button.small { font-size: 5cqw; letter-spacing: .1em; }
-  .code .keys button.hl { outline: .6cqw solid rgba(255,255,255,.85); }
-  .code .keys button:active { background: rgba(255,255,255,.25); }
+  .code .keys button.hl { color: #fff; background: rgba(255,255,255,.05); }
+  .code .keys button:active { color: #fff; background: rgba(255,255,255,.12); }
   .lock .or { display: block; margin-top: 1.6cqh; font-size: 4.4cqw; color: rgba(255,255,255,.45); }
   .lock span { font-size: 5.6cqw; letter-spacing: .3em; text-indent: .3em; color: rgba(255,255,255,.7); }
   .no-speaker { display: none; position: absolute; left: 0; right: 0; top: 83%; text-align: center; font-size: 5.6cqw; letter-spacing: .26em; text-indent: .26em; color: var(--red); line-height: 1.6; }
@@ -190,12 +252,25 @@
 
   /* 05 SETUP screen */
   .setup { display: none; position: absolute; inset: 0; text-align: center; cursor: pointer; }
-  .display.setup-mode .setup { display: block; }
+  .display.setup-mode .setup { display: block; transition: opacity 1.2s ease; }
+  /* After 10 s untouched the setup code dims; the knob or the screen brings it back */
+  .display.setup-mode.qr-dim .setup { opacity: .18; transition: opacity 1.2s ease; }
+  /* Boot: the WIP logo sprite cycles on the black screen, then fades into the panel */
+  .boot { position: absolute; inset: 0; z-index: 5; background: #000; display: grid; place-items: center;
+          pointer-events: none; transition: opacity 1s ease; }
+  .boot.done { opacity: 0; }
+  .boot .sprite { width: 30cqw; aspect-ratio: 1; background: url(https://wip.computer/assets/sprites.png) 0 0 / 800% 300% no-repeat;
+                  filter: invert(1); }
   .display.setup-mode > :not(.setup) { display: none !important; }
-  .setup .title { position: absolute; top: 9%; left: 0; right: 0; font-size: 6.4cqw; letter-spacing: .32em; text-indent: .32em; color: rgba(255,255,255,.72); }
-  .setup .qr { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 64cqw; aspect-ratio: 1; background: #f4f4f2; padding: 4cqw; }
+  .setup .title { position: absolute; top: 9%; left: 0; right: 0; font-size: 8cqw; letter-spacing: .02em; color: rgba(255,255,255,.85);
+                  transition: opacity .6s ease; white-space: nowrap; }
+  .setup .qr { position: absolute; left: 50%; top: calc(50% - 3px); transform: translate(-50%, -50%); width: 64cqw; aspect-ratio: 1; background: #f4f4f2; padding: 4cqw; }
   .setup .qr canvas, .setup .qr img { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  .setup .hint { position: absolute; bottom: 8%; left: 0; right: 0; font-size: 4.6cqw; letter-spacing: .26em; text-indent: .26em; color: rgba(255,255,255,.6); }
+  .setup .hint { position: absolute; bottom: 9%; left: 0; right: 0; font-size: 5.6cqw; letter-spacing: .02em; color: rgba(255,255,255,.6);
+                 transition: opacity .6s ease; white-space: nowrap; }
+  /* The setup code: light dots drawn on a canvas, no white square */
+  .setup .qr.alive { background: none; padding: 0; width: 72cqw; }
+  .setup .qr.alive canvas { image-rendering: auto; }
 
   /* 06 DEVICES: triple-click the knob */
   .menu { display: none; position: absolute; inset: 0; }
@@ -207,6 +282,9 @@
   .adjust .value { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font-weight: 300; font-size: 24cqw; font-variant-numeric: tabular-nums; }
   .adjust .bar { position: absolute; left: 14%; right: 14%; top: 64%; height: 2.4cqw; background: #2a2a2a; }
   .adjust .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; }
+  /* tap or slide on the bar, like the level bar (a taller invisible touch area) */
+  .adjust .bar { cursor: pointer; touch-action: none; }
+  .adjust .bar::after { content: ""; position: absolute; left: -6%; right: -6%; top: -7cqw; bottom: -7cqw; }
   .adjust .hint { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 4cqw; letter-spacing: .22em; text-indent: .22em; color: rgba(255,255,255,.5); }
   .display.menu-mode .menu { display: block; }
   .display.menu-mode > :not(.menu) { display: none !important; }
@@ -219,22 +297,55 @@
   .menu li .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .menu li .dot { width: 2.6cqw; height: 2.6cqw; border-radius: 50%; background: #2f9e44; flex: none; }
   .menu li .dot.off { background: var(--red); }
-  .menu li.hl { color: #fff; outline: .5cqw solid rgba(255,255,255,.85); }
+  /* No lines (Parker): the highlighted row is bright text on a 5% white shade, not an outline */
+  .menu li.hl { color: #fff; background: rgba(255,255,255,.05); border-radius: 1.2cqw; }
   .menu li.add { color: rgba(255,255,255,.7); }
+  .menu li.sect { margin-top: 5cqw; }   /* a new section: space, not a line */
 
   /* Stage: panel and the phone running setup */
-  .stage { display: flex; gap: 40px; align-items: center; justify-content: center; flex-wrap: wrap; max-width: 100%; }
+  /* Text on the page can be selected and copied; the panel and phone can't, so
+     dragging a knob or holding the screen never highlights anything */
+  .stage, .size { -webkit-user-select: none; user-select: none; }
+  .stage { display: flex; gap: 0; align-items: center; justify-content: center; flex-wrap: wrap; max-width: 100%;
+           isolation: isolate; }   /* so the panels peeking out behind the plate can be clicked */
   /* iPhone 16 Pro at true scale (same px-per-mm as the panel): body 71.5 x 149.6 mm,
      screen 402 x 874 pt. The setup page renders at 402 pt wide and is scaled to fit. */
   .phone {
     --u: min(var(--mm, 7.35px), (100vw - 32px) / 74);
     --screen-w: calc(65.9 * var(--u));                        /* display width in mm */
-    display: none; position: relative; flex: none;
+    display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
     width: calc(71.5 * var(--u)); height: calc(149.6 * var(--u));
     border-radius: calc(11.6 * var(--u)); background: #111;
     box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0,0,0,.3), inset 0 0 0 calc(.5 * var(--u)) #3a3a3c;
   }
-  .phone.open { display: block; }
+  .phone.open, .phone.closing { display: block; }   /* closing: still shown while it animates away */
+  /* The phone sits in a slot beside the panel whose width and height grow and shrink
+     smoothly: the panel slides over and the page below eases down, never jumps. The
+     phone fades and slides in inside it (and back out on close). */
+  .phoneslot { --u: min(var(--mm, 7.35px), (100vw - 32px) / 74); position: relative; flex: none; width: 0;
+               height: var(--plate-h, 0px);   /* starts at the panel's height, so the page below eases the whole way */
+               transition: width .7s cubic-bezier(.65,0,.35,1), height .7s cubic-bezier(.65,0,.35,1); }
+  .phoneslot.open { width: calc(71.5 * var(--u) + 40px); height: calc(149.6 * var(--u)); }
+  .phone { opacity: 0; translate: 28px 0; transition: opacity .4s ease, translate .7s cubic-bezier(.65,0,.35,1); }
+  .phoneslot.open .phone.open { opacity: 1; translate: 0 0; transition-delay: .2s, 0s; }
+  .phoneslot .phone.closing { transition-duration: .25s, .5s; }
+  /* a narrow screen: the phone goes under the panel, centred */
+  @media (max-width: 760px) { .phoneslot.open { width: 100%; margin-top: 24px; }
+                              .phone { right: auto; left: 50%; transform: translate(-50%, -50%); } }
+  @media (prefers-reduced-motion: reduce) { .phoneslot, .phone { transition: none !important; } }
+  /* Theater: while the phone is open, everything that isn't the demo dims (30 % black):
+     the header, the intro, the second row of tabs (what Aptik is) and the footer. The demo
+     stays white: its row of tabs and the open one (the panel, phone and pills). The
+     dim is the shadow around a clear band placed over the demo (placeTheater), so it's
+     only a look: clicks still reach what's underneath. */
+  .theater { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 55; pointer-events: none;
+             box-shadow: 0 0 0 100000px rgba(0,0,0,.3); opacity: 0; transition: opacity .45s ease; }
+  body.theater-on .theater { opacity: 1; }
+  .site-header::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.3); opacity: 0;
+                        pointer-events: none; transition: opacity .45s ease; }
+  body.theater-on .site-header::after { opacity: 1; }
+  body.theater-on .site-header { position: absolute; }   /* in theater it's just the page's top: it scrolls away */
+  @media (prefers-reduced-motion: reduce) { .theater, .site-header::after { transition: none; } }
   .phone .glass {
     position: absolute; left: 50%; top: 50%; width: var(--screen-w); height: calc(143.2 * var(--u));
     transform: translate(-50%, -50%); border-radius: calc(9.2 * var(--u)); overflow: hidden; background: #fff;
@@ -249,22 +360,30 @@
 
   /* Chip log */
   .chiplog { width: min(760px, 100%); }
+  .chiplog .logfoot { display: flex; justify-content: center; margin-top: 16px; }
   .chiplog .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; flex-wrap: wrap; }
   .chiplog pre {
-    margin: 0; height: 220px; overflow: auto; background: #0e0f10; color: #b8f0b0; border-radius: 8px; padding: 10px 12px;
+    margin: 0; width: 100%; box-sizing: border-box; height: 220px; overflow: auto; background: #0e0f10;   /* full width even when empty (after a reset) */ color: #b8f0b0; border-radius: 8px; padding: 10px 12px;
     font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; -webkit-user-select: text; user-select: text;
   }
   .chiplog pre .W { color: #f2cc60; } .chiplog pre .E { color: #ff7b72; }
-  button.text { font: inherit; font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button.text { font: inherit; font-size: 14px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 
   /* Panel tabs: each tab is one physical panel (one ESP32, one speaker) */
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
   .tab {
-    font: inherit; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-text);
-    background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer;
+    font: 500 14px/1 var(--wip-sans); color: var(--muted-text);
+    background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; cursor: pointer;
   }
+  .tab input { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; width: 14ch; text-align: center; }
   .tab.on { color: var(--bg); background: var(--text); border-color: var(--text); }
-  .tab.add { border-style: dashed; }
+  /* A panel's pill: its name | its knob count ("Wall Panel 1 | 1 Knob"); a double-click
+     edits only the name, the count follows the + / − on the plate */
+  .tab .pknobs { margin-left: 9px; padding-left: 9px; border-left: 1px solid currentColor; opacity: .6; }
+  .tab .pknobs { border-left-color: color-mix(in srgb, currentColor 45%, transparent); }
+  .tab.add, .tab.act { border-style: dashed; }
+  /* − Remove and Reset sit a little apart from + Add panel */
+  .tab.add + .act { margin-left: 18px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
   .actions button { white-space: nowrap; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -273,9 +392,27 @@
   .seg button.on { background: var(--text); color: var(--bg); }
 
   /* Size controls and the credit-card calibration outline (85.6 x 53.98 mm) */
-  .size { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 12px; color: var(--muted-text); }
+  .size { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 14px; color: var(--muted-text); }
   .size button.text { min-width: 34px; }
   .size output { min-width: 110px; text-align: center; font-variant-numeric: tabular-nums; }
+  /* ...which live behind a small tape measure on the panel's left: about this screen, not
+     the panel, so they're tucked away rather than in Settings */
+  .tape { position: absolute; left: -52px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px;
+          border-radius: 50%; border: 0; padding: 0; background: transparent; color: var(--muted-text); opacity: .45;
+          cursor: pointer; display: grid; place-items: center; transition: opacity .2s ease, background .2s ease, color .2s ease; }
+  .tape:hover, .tape.on { opacity: 1; color: var(--text); background: rgba(127,127,127,.12); }
+  .tape svg { width: 22px; height: 22px; }
+  .sizepop { position: absolute; left: -52px; top: calc(50% + 26px); z-index: 30; display: grid; gap: 14px; justify-items: start;
+             padding: 12px 14px; border-radius: 14px; background: var(--bg); white-space: nowrap;
+             box-shadow: 0 12px 32px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06); }
+  .sizepop[hidden] { display: none; }
+  .sizepop .size { flex-wrap: nowrap; justify-content: flex-start; }
+  .sizepop .card { white-space: normal; box-sizing: border-box; }   /* its instructions wrap inside the outline */
+  /* a narrow screen has no room beside the panel: the tape sits under its left corner */
+  @media (max-width: 760px) { .tape { left: 0; top: auto; bottom: -42px; transform: none; }
+                              .sizepop { left: 0; top: auto; bottom: -52px; transform: translateY(100%); white-space: normal;
+                                         width: min(100%, calc(100vw - 32px)); box-sizing: border-box; }
+                              .sizepop .size { flex-wrap: wrap; } }
   .card {
     display: none; --u: min(var(--mm, 7.35px), (100vw - 32px) / 116);
     width: calc(85.6 * var(--u)); height: calc(53.98 * var(--u)); border: 2px dashed var(--red); border-radius: calc(3.2 * var(--u));
@@ -289,61 +426,212 @@
   button.close { display: flex; align-items: center; justify-content: center; padding: 0; }
   button.close svg { width: 12px; height: 12px; display: block; }
 
-  /* Show / hide sections (instructions, ESP32 log) */
-  details.fold { width: min(760px, 100%); border-top: 1px solid var(--line); padding-top: 12px; }
-  details.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px;
-                           font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-text); }
-  details.fold > summary::-webkit-details-marker { display: none; }
-  details.fold > summary::before { content: "▸"; font-size: 12px; transition: transform .15s; }
-  details.fold[open] > summary::before { transform: rotate(90deg); }
-  details.fold > summary .sub { letter-spacing: 0; text-transform: none; font-size: 12px; }
-  details.fold[open] > summary { margin-bottom: 10px; }
-  details.fold .help { border-top: 0; padding-top: 0; }
+  /* Demo devices: virtual devices to try the panel with; plug one in and setup finds it */
+  .demo { width: 100%; }
+  /* The tabs under the panel: a light rounded bar, the chosen one a black pill */
+  .ptabs { max-width: 100%; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: #ececef;
+           overflow-x: auto; scrollbar-width: none; position: relative; }
+  /* The chosen tab's black bubble slides to the tab you pick, like apple.com's shop tabs */
+  .ptabs .pbubble { position: absolute; left: 0; top: 0; border-radius: 999px; background: #1d1d1f; pointer-events: none;
+                    transition: transform .45s cubic-bezier(.3, 0, .2, 1), width .45s cubic-bezier(.3, 0, .2, 1); }
+  .ptabs .pbubble.still { transition: none; }   /* the first placing, and on resize */
+  .ptabs::-webkit-scrollbar { display: none; }
+  #tabsAbout { margin-top: 36px; }   /* what Aptik is: its own section below the demo's tabs */
+  .ptabs button { font: 400 16px var(--wip-sans); color: #3a3a3c; background: none; border: 0; border-radius: 999px;
+                  padding: 10px 20px; white-space: nowrap; flex: none; cursor: pointer; transition: color .3s; position: relative; }
+  .ptabs button:hover { color: var(--text); }
+  .ptabs button[aria-selected="true"] { color: #fff; transition: color .25s .2s; }   /* white once the bubble is under it */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ptabs { background: rgba(255,255,255,.08); }
+    :root:not([data-theme="light"]) .ptabs button { color: #c7c7cc; }
+    :root:not([data-theme="light"]) .ptabs .pbubble { background: #f2f2f7; }
+    :root:not([data-theme="light"]) .ptabs button[aria-selected="true"] { color: #1d1d1f; } }
+  @media (max-width: 600px) { .ptabs button { padding: 9px 14px; font-size: 15px; } }
+  .pane { width: min(760px, 100%); display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .pane[hidden] { display: none; }
+  .pane { animation: paneIn .4s ease both; }    /* every page fades in as its tab is picked */
+  @keyframes paneIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .pane { animation: none; } .ptabs .pbubble { transition: none; } }
+  .pane.aptik { width: 100%; gap: 26px; }   /* the panel and its phone: as wide as the page, spaced like it */
+  .pane-lede { margin: 0; color: var(--muted-text); font-size: 17px; line-height: 1.6; text-align: center; max-width: 620px; }
+  #foldHelp { width: 100%; }
+  /* Panel Creator: everything left-aligned under the tabs */
+  .demo > p { margin: 0 auto 20px; color: var(--muted-text); font-size: 17px; line-height: 1.6; text-align: center; max-width: 620px; }
+  /* Virtual Devices: the same spacing as the Works With tiles (#f5f5f7, big corners, room
+     inside), just smaller: four a row on a wide screen */
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; width: 100%; }
+  .ddev { border-radius: 22px; padding: 22px 22px 20px; background: #f5f5f7; min-width: 0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ddev { background: rgba(255,255,255,.06); } }
+  :root[data-theme="dark"] .ddev { background: rgba(255,255,255,.06); }
+  .ddev.off { opacity: .55; }
+  .ddev b { display: block; font-weight: 600; font-size: 18px; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ddev small { display: block; color: var(--muted-text); font-size: 14px; line-height: 20px; margin-top: 4px; }
+  .ddev .v { font-size: 15px; line-height: 21px; color: var(--text); margin: 16px 0 10px; min-height: 42px; }
+  .ddev .bar { height: 4px; border-radius: 2px; background: rgba(127,127,127,.2); overflow: hidden; }
+  .ddev .bar i { display: block; height: 100%; width: 0; background: var(--text); transition: width .3s; }
+  .ddev .glow { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: rgba(127,127,127,.35); margin-right: 6px; }
+  .ddev .glow.lit { background: #ffc94d; box-shadow: 0 0 8px #ffc94d; }
+  .ddev label { display: flex; align-items: center; gap: 6px; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--muted-text); margin-top: 16px; cursor: pointer; }
+  .ddev input { accent-color: var(--text); }
+  /* Plugins: a card per plugin, read from plugins.json (the drivers' own PLUGIN dicts).
+     Spacing after apple.com/home and /iphone: two ~370 px tiles a row, 28 px corners,
+     #f5f5f7, ~30 px padding, 17/25 body, 14 px small print. */
+  .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; }
+  @media (max-width: 640px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+  .pcard { border-radius: 28px; padding: 30px 30px 32px; background: #f5f5f7; min-width: 0;
+           display: grid; gap: 0; align-content: start; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pcard { background: rgba(255,255,255,.06); } }
+  :root[data-theme="dark"] .pcard { background: rgba(255,255,255,.06); }
+  .pcard .ptop { display: flex; align-items: center; gap: 12px; }
+  /* the device's icon, as on the phone's device list: a white glyph on its colour */
+  .pcard .pico { width: 36px; height: 36px; border-radius: 9px; flex: none; display: grid; place-items: center; color: #fff; }
+  .pcard .pico svg, .ddev .pico svg { width: 21px; height: 21px; }
+  .ddev .pico { width: 36px; height: 36px; border-radius: 9px; flex: none; display: grid; place-items: center; color: #fff; }
+  .ddev .pico { margin-bottom: 14px; }   /* the phone's icon above where it is and what it is (narrow cards: names stay whole) */
+  .ddev .dname { min-width: 0; }
+  .pcard b { font-weight: 600; font-size: 24px; line-height: 1.17; letter-spacing: -0.01em; color: var(--text); }
+  .pcard .pmodels { display: block; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--muted-text); }
+  .pcard p { margin: 18px 0 0; font-size: 17px; line-height: 25px; color: var(--text); }
+  .pcard .pconn { display: block; margin-top: 14px; font-size: 14px; line-height: 20px; color: var(--muted-text); }
+  /* Parts: what to print and what to get, for the panel as it's set up now (hardware/models/
+     parts.json, the 3D viewer's own list); each printed part links its 3D file */
+  .partgroups { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 640px) { .partgroups { grid-template-columns: minmax(0, 1fr); } }
+  .partgroup { border-radius: 28px; padding: 28px 30px 30px; background: #f5f5f7; min-width: 0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .partgroup { background: rgba(255,255,255,.06); } }
+  :root[data-theme="dark"] .partgroup { background: rgba(255,255,255,.06); }
+  .partgroup h4 { margin: 0 0 14px; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+  .partgroup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .partgroup li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; line-height: 21px; color: var(--text); }
+  .partgroup .qty { flex: none; min-width: 2.2em; color: var(--muted-text); font-variant-numeric: tabular-nums; }
+  .partgroup .pname { flex: 1; min-width: 0; }
+  .partgroup a { flex: none; font-size: 13px; white-space: nowrap; }
+  .partgroup .pproc { display: block; color: var(--muted-text); font-size: 13px; }   /* how a made part is made */
+  .pmake { width: 100%; color: #444; font-size: 15px; line-height: 1.6; }
+  .pmake h4 { margin: 8px 0 4px; font-size: 18px; font-weight: 600; color: var(--text); }
+  .pmake p { margin: 0 0 10px; }
+  .pctas { margin: -4px 0 8px; }   /* the hero's button + link, under the line */
+  .pmake pre { margin: 0 0 10px; padding: 14px 16px; border-radius: 12px; background: rgba(127,127,127,.08); color: var(--text);
+               white-space: pre-wrap; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pmake .done { color: #2f9e44; font-size: 14px; }
+  .demo .row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
 
-  /* Controls under the plate */
-  .controls { width: min(760px, 100%); display: grid; gap: 14px; font-size: 13px; justify-items: center; }
-  .controls .status { justify-self: stretch; max-width: 460px; width: 100%; margin: 0 auto; }
+
+  /* Real-time Log: the three knobs at a glance, side by side; a knob this panel doesn't
+     have is greyed out. Each card: dot + "Knob N" + connection, what it controls, its last command. */
+  .statuses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; width: 100%; }
+  .status { padding: 10px 12px; border-radius: 12px; background: rgba(127,127,127,.08); display: grid; gap: 3px;
+            font-size: 14px; line-height: 1.35; min-width: 0; transition: opacity .2s ease; }
+  .status.off { opacity: .38; }
+  .status .s-top { display: flex; align-items: center; gap: 0; min-width: 0; }
+  .status .s-head { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .status .s-conn { margin-left: auto; padding-left: 8px; color: var(--muted-text); font-size: 12px; }
+  .status .s-knob, .status .s-last, .status .s-conn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status .s-knob { font-weight: 500; color: var(--text); }
+  .status .s-last { color: var(--muted-text); font-size: 12px; }
+  #nfc { margin: -6px 0 16px; }
+  @media (max-width: 600px) { .statuses { grid-template-columns: minmax(0, 1fr); } }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  label, .status span { color: var(--muted-text); letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+  label { color: var(--muted-text); font-size: 14px; }
   select {
     font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line);
     border-radius: 6px; padding: 7px 10px; flex: 1; min-width: 0;
   }
-  .status { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: baseline; }
-  .status b { font-weight: 400; overflow-wrap: anywhere; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: var(--muted-text); }
   .dot.ok { background: #2f9e44; } .dot.bad { background: var(--red); }
-  .help { color: var(--muted-text); line-height: 1.7; margin: 0; border-top: 1px solid var(--line); padding-top: 14px; }
-  .help h4 { margin: 14px 0 4px; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+  /* a readable measure and room between the points, like the hero's copy */
+  .help { color: #444; font-size: 17px; line-height: 1.7; margin: 0 auto; max-width: 680px; }
+  .help h4 { margin: 32px 0 18px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
   .help h4:first-child { margin-top: 0; }
-  .help ul { margin: 0; padding-left: 18px; }
-  .help li { margin: 2px 0; }
+  .help ul { margin: 0; padding-left: 20px; }
+  .help li { margin: 0 0 20px; padding-left: 4px; }
+  .help li:last-child { margin-bottom: 0; }
+  .help li p { margin: 0 0 12px; }
+  .help li p:last-child { margin-bottom: 0; }
   .help li::marker { color: var(--line); }
   .help b { font-weight: 500; color: var(--text); }
   kbd { font-family: inherit; letter-spacing: .08em; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+  /* wip.computer's header, text style and footer (from its styles.css, with this
+     page's colour tokens so dark mode works). The panel's screen keeps Jost. */
+  :root { --wip-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  body { font-family: var(--wip-sans); padding-top: 87px; -webkit-font-smoothing: antialiased; }
+  .stage { font-family: var(--font); }   /* the panel's own screen keeps its typeface */
+  .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 60;   /* above the lit stage in theater */ border-bottom: 1px solid transparent;
+                 transition: background 220ms ease, border-color 220ms ease; }
+  .site-header.is-scrolled { background: rgba(255,255,255,.78); backdrop-filter: blur(10px);
+                             -webkit-backdrop-filter: blur(10px); border-bottom-color: rgba(0,0,0,.06); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site-header.is-scrolled { background: rgba(28,29,31,.78); border-bottom-color: rgba(255,255,255,.08); } }
+  :root[data-theme="dark"] .site-header.is-scrolled { background: rgba(28,29,31,.78); border-bottom-color: rgba(255,255,255,.08); }
+  .site-header__inner { padding: 0 20px; height: 55px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  /* Where wip.computer has its "Demo Kaleidoscope" button: the same small blue pill */
+  .site-header__gh svg:first-child { width: 15px; height: 15px; }
+  @media (max-width: 480px) { .site-header__gh span { display: none; } }
+  .site-header__brand { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
+  .site-header__sprite { display: inline-block; width: 28px; height: 28px; overflow: hidden; }
+  .site-header__sprite > div { width: 100%; height: 100%; }
+  .site-header__wordmark { font: 700 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+                           text-transform: uppercase; margin-left: -2px; color: var(--text); }
+  @media (max-width: 720px) { .site-header__inner { padding: 0 16px; } }
+  .site-footer { width: 100%; padding: 0 0 32px; margin-top: 40px; font-family: var(--wip-sans); }
+  .site-footer a { color: inherit; text-decoration: none; }
+  .site-footer__inner { max-width: 1040px; margin: 0 auto; padding: 48px 24px 0; }
+  .site-footer__cols { display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 48px; padding: 48px 0 40px;
+                       align-items: start; border-top: 1px solid var(--line); margin-top: -48px; }
+  .site-footer__col-group { display: flex; flex-direction: column; gap: 28px; }
+  .site-footer__brand-col { display: flex; flex-direction: column; gap: 4px; }
+  .site-footer__col-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+  .site-footer__col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .site-footer__col a { font-size: 13px; color: var(--muted-text); }
+  .site-footer__col a:hover { color: var(--text); }
+  .site-footer__link-with-icon { display: inline-flex; align-items: center; gap: 8px; }
+  .site-footer__link-icon { display: inline-flex; width: 14px; height: 14px; align-items: center; justify-content: center; }
+  .site-footer__brand-name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .site-footer__brand-tag { font-size: 13px; color: var(--muted-text); }
+  .site-footer__bottom { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-wrap: wrap; gap: 16px;
+                         font-size: 13px; color: var(--muted-text); }
+  .site-footer__bottom .right { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+  .site-footer__bottom .right a:hover { color: var(--text); }
+  @media (max-width: 960px) { .site-footer__cols { gap: 32px; } }
+  @media (max-width: 720px) { .site-footer__cols { grid-template-columns: 1fr; gap: 24px; } .site-footer__col-group { gap: 24px; } }
 </style>
 </head>
 <body>
-  <div class="caption"><b>Model 01</b>Live prototype · drives your real speakers · <a href="/hardware/viewer.html" style="color:inherit">3D parts</a></div>
-
-  <nav class="tabs" id="tabs" aria-label="Panels"></nav>
-
-  <div class="size" aria-label="Panel size">
-    <span>Size</span>
-    <button class="text" id="smaller" aria-label="Smaller">−</button>
-    <output id="sizeLabel"></output>
-    <button class="text" id="bigger" aria-label="Bigger">+</button>
-    <button class="text" id="calibrate">Actual size…</button>
-    <button class="text" id="sizeReset">Reset</button>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="https://wip.computer/" class="site-header__brand" aria-label="WIP Computer home">
+      <span class="site-header__sprite" id="brandIcon" aria-hidden="true"></span>
+      <span class="site-header__wordmark">WORK IN PROGRESS</span>
+    </a>
+    <a class="site-header__gh btn btn--sm" href="https://github.com/wipcomputer/wip-aptik-model-01" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>Open source on GitHub</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
   </div>
-  <div class="card" id="card"><button class="close" id="cardClose" aria-label="Close the credit-card outline"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>Hold a credit card against your screen and press − / + until this outline matches it exactly. The panel is then shown at its real size.</div>
+</header>
+  <section class="hero">
+    <h1 class="caption">Aptik, Model 1</h1>
+    <p class="hero-kind" id="heroKind">Local Demo</p>
+    <div class="hero-ctas" id="heroCtas"></div>
+    <p class="hero-sub" id="heroSub">The panel's software, running on this computer and talking to the speakers and devices on your home network.</p>
+  </section>
 
+
+
+  <!-- Two rows of tabs (Parker, 2026-10-16). Row 1, right under the hero: the demo, opening on the
+       panel itself (Virtual Aptik), then its devices, its chip's log and its parts. Row 2, further
+       down: what Aptik is (what it works with, its opinions, running it at home). -->
+  <div class="ptabs" role="tablist" aria-label="Virtual Aptik" id="tabsDemo">
+    <button role="tab" id="tabAptik" aria-controls="paneAptik" data-tab="Aptik">Virtual Aptik</button>
+    <button role="tab" id="tabDevices" aria-controls="paneDevices" data-tab="Devices">Virtual Devices</button>
+    <button role="tab" id="tabLog" aria-controls="paneLog" data-tab="Log">Real-time Log</button>
+    <button role="tab" id="tabParts" aria-controls="paneParts" data-tab="Parts">Build of Materials</button>
+  </div>
+  <section class="pane aptik" id="paneAptik" role="tabpanel" aria-labelledby="tabAptik">
+  <p class="qr-hint" id="qrHint" hidden>Click the QR code to simulate scanning it with your phone <span class="arr" aria-hidden="true">↓</span></p>
   <div class="stage">
   <div class="plate" id="plate" aria-label="Decora panel">
     <div class="insert right" id="screenGang">
       <div class="screen" id="screen" aria-label="Screen: touch to wake">
+        <div class="boot" id="boot" aria-hidden="true"><div class="sprite"></div></div>
         <div class="display off" id="display">
           <div class="room" id="room">—</div>
+          <div class="roomsub" id="roomSub"></div>
           <div class="kdots" id="kdots"></div>
           <div class="track" id="track" role="slider" aria-label="Volume bar: slide to set"><div class="fill" id="fill" style="height:0%"></div></div>
           <div class="number" id="number">--</div>
@@ -374,14 +662,14 @@
           <div class="adjust" id="adjust">
             <div class="title" id="adjustTitle">BRIGHTNESS</div>
             <div class="value" id="adjustValue">100</div>
-            <div class="bar"><i id="adjustBar"></i></div>
+            <div class="bar" id="adjustTrack" role="slider" aria-label="Brightness bar: tap or slide to set"><i id="adjustBar"></i></div>
             <div class="hint">PUSH OR TAP TO SAVE</div>
           </div>
           <div class="setup" id="setupScreen" role="button" aria-label="Setup code: click to open setup">
-            <div class="title" id="setupTitle">SET UP</div>
+            <div class="title" id="setupTitle">Hello.</div>
             <div class="knoblabel" id="setupKnob"></div>
             <div class="qr" id="qr"></div>
-            <div class="hint">SCAN WITH IPHONE</div>
+            <div class="hint" id="setupHint">Scan with iPhone</div>
           </div>
         </div>
       </div>
@@ -393,69 +681,137 @@
   </div>
   </div>
 
-  <div class="controls">
-    <div class="actions">
-      <label>Knobs</label>
-      <span class="seg" id="knobCount"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></span>
-      <button class="text" id="nfc" hidden title="Simulates holding your iPhone to the panel's glass">Tap iPhone (NFC)</button>
-      <button class="text" id="reset">Factory reset this panel</button>
-      <button class="text" id="remove">Remove this panel</button>
-      <button class="text" id="startOver">Start over as a new user</button>
+
+
+
+
+  <!-- The panels in this home, right under the one shown: one pill each, + Add panel -->
+  <nav class="tabs" id="tabs" aria-label="Panels"></nav>
+  </section>
+
+  <div class="sizehold" hidden>   <!-- Size and the card outline: moved into the tape measure's pop-up -->
+    <div class="size" aria-label="Panel size">
+      <span>Size</span>
+      <button class="text" id="smaller" aria-label="Smaller">−</button>
+      <output id="sizeLabel"></output>
+      <button class="text" id="bigger" aria-label="Bigger">+</button>
+      <button class="text" id="calibrate">Actual size…</button>
+      <button class="text" id="sizeReset">Reset</button>
     </div>
-    <div class="status">
-      <span>Device</span><b id="sConn"><span class="dot"></span>…</b>
-      <span>Knob</span><b id="sDriver">—</b>
-      <span>Last command</span><b id="sLatency">—</b>
-    </div>
+    <div class="card" id="card"><button class="close" id="cardClose" aria-label="Close the credit-card outline"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>Hold a credit card against your screen and press − / + until this outline matches it exactly. The panel is then shown at its real size.</div>
   </div>
-
-  <details class="fold" id="foldHelp">
-    <summary>How to use the panel</summary>
-    <div class="help">
-      <h4>Knob and screen</h4>
-      <ul>
-        <li><b>Turn:</b> click and drag a knob in a circle, scroll on it, or press <kbd>↑</kbd> <kbd>↓</kbd>. Each step is 2%.</li>
-        <li><b>Wake:</b> click the knob or touch the screen. It dims to 5% after a few seconds.</li>
-        <li><b>Set a level:</b> tap or slide on the bar on the screen.</li>
-        <li><b>Mute:</b> double-click the knob, or click the circle on the screen (<kbd>M</kbd>).</li>
-        <li><b>Several knobs:</b> the screen follows the knob you touch and says KNOB 1, 2 or 3 (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>).</li>
-      </ul>
-      <h4>Menu</h4>
-      <ul>
-        <li><b>Three clicks</b>, from anywhere: the MENU, with <b>Devices</b> and <b>Settings</b>.</li>
-        <li><b>In a menu:</b> turn to move, one click picks, <b>two clicks go back</b> (like an iPod's MENU button). Lists end with ‹ Back or Exit.</li>
-        <li><b>Devices:</b> switch this knob's device, Master Volume (with 2+ speakers), or <b>+ Add device</b>.</li>
-        <li><b>Settings:</b> Brightness, Dim Brightness, Temperature °F / °C, Name, Auto Update, Lock panel.</li>
-        <li><b>Shortcuts:</b> tap the device's name for every device of that kind; double-tap a temperature for °F / °C.</li>
-      </ul>
-      <h4>Sauna</h4>
-      <ul>
-        <li><b>Turn</b> to set the target. While it's off, only the target changes.</li>
-        <li><b>Hold</b> the round timer or the knob to start or stop it: after 1 s a white ring fills.</li>
-        <li>While it runs, the ring empties over the session and shows the time left.</li>
-      </ul>
-      <h4>Lock</h4>
-      <ul>
-        <li><b>Hold the knob</b> (or <kbd>L</kbd>): after 3 s a red ring fills, then the panel locks. Not on a sauna: use Settings → Lock panel.</li>
-        <li><b>First lock:</b> choose a 4-digit code on the panel (SET CODE, then CONFIRM CODE).</li>
-        <li><b>Unlock:</b> touch or turn, then enter the code (turn and push, tap, or type it), or use <b>Tap iPhone (NFC)</b>.</li>
-      </ul>
-      <h4>Setup</h4>
-      <ul>
-        <li>A new panel shows a code. <b>Click it</b> to set it up the way a buyer would, or scan it with your iPhone when the server runs with <kbd>--lan</kbd>.</li>
-        <li>On a setup code, click a knob to set up that knob.</li>
-        <li><b>+ Add panel</b> simulates another panel in another room. Devices sync to every panel; each knob keeps its own device.</li>
-      </ul>
-    </div>
-  </details>
-
-  <details class="fold chiplog" id="foldLog">
-    <summary>ESP32 log <span class="sub">what the panel's chip would be doing · (sim) = simulated in the prototype</span></summary>
+  <section class="pane" id="paneDevices" role="tabpanel" aria-labelledby="tabDevices" hidden>
+    <section class="demo" id="demo">
+        <p>Virtual speakers, a sauna, a grill and lights, so you can try the panel.</p>
+      <div class="dgrid" id="demoGrid"></div>
+      <div class="row"><button class="text" id="plugAll">Plug them all in</button><button class="text" id="unplugAll">Unplug all</button></div>
+    </section>
+  </section>
+  <section class="pane" id="paneParts" role="tabpanel" aria-labelledby="tabParts" hidden>
+    <p class="pane-lede" id="partsLede">Everything to build this panel.</p>
+    <div class="hero-ctas pctas"><a class="btn" href="/hardware/viewer.html" id="parts3d">View in 3D <span aria-hidden="true">→</span></a></div>
+    <div class="partgroups" id="partsList"></div>
+  </section>
+  <section class="pane chiplog" id="paneLog" role="tabpanel" aria-labelledby="tabLog" hidden>
+    <div class="statuses" id="status" aria-label="Knobs"></div>
+    <button class="text" id="nfc" hidden title="Simulates holding your iPhone to the panel's glass">Tap iPhone (NFC)</button>
+    <p class="pane-lede">ESP32 output log.</p>
     <pre id="log" aria-live="polite"></pre>
-  </details>
+    <div class="logfoot"><button class="text" id="startOver">Factory reset virtual Aptik</button></div>   <!-- erases everything, like a new chip -->
+  </section>
+  <div class="ptabs" role="tablist" aria-label="About Aptik" id="tabsAbout">
+    <button role="tab" id="tabPlugins" aria-controls="panePlugins" data-tab="Plugins">Works With</button>
+    <button role="tab" id="tabHelp" aria-controls="paneHelp" data-tab="Help">UI/UX Considerations</button>
+  </div>
+  <section class="pane" id="panePlugins" role="tabpanel" aria-labelledby="tabPlugins" hidden>
+    <p class="pane-lede">We created Aptik to solve devices for our home and office, and we've made it super easy to extend. Each device is a small plugin your AI can easily make for you, and we accept contributions if you want to share.</p>
+    <div class="hero-ctas pctas">
+      <a class="btn" href="#pmake" id="toMake">Make a plugin <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="pgrid" id="plugins"></div>
+    <div class="pmake" id="pmake">
+      <h4>Make a plugin</h4>
+      <p>Ask your AI to write one for your device. It follows the guide in <a href="https://github.com/wipcomputer/wip-aptik-model-01/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING.md</a> to make it easy to integrate your devices, and optionally contribute the plugin back to the project.</p>
+      <pre id="pluginPrompt">Read CONTRIBUTING.md in https://github.com/wipcomputer/wip-aptik-model-01 and write an Aptik plugin for my [device name]. Show me the plan before you change anything.</pre>
+      <div class="row"><button class="text" id="copyPlugin">Copy</button><span class="done" id="pluginCopied" hidden>Copied</span></div>
+    </div>
+  </section>
+  <section class="pane" id="paneHelp" role="tabpanel" aria-labelledby="tabHelp" hidden>
+    <div id="foldHelp">
+      <div class="help">
+        <!-- Parker's considerations, one list for now (no sections yet), most important first -->
+        <h4>We have opinions</h4>
+        <ul id="helpKnob">
+          <li><p>The dial puts what you use every day right at hand. No digging for your iPhone.</p>
+            <p>Speakers: volume and mute.<br>Sauna: on, off, and temperature.<br>Grill: temperature and off.</p>
+            <p>We’re not trying to recreate every feature.</p></li>
+          <li>Typing belongs on your iPhone, so the dial doesn’t type.</li>
+          <li>Scan the QR code to open it on your phone. Tap with NFC is coming.</li>
+          <li>Aptik works only on your home network, on purpose. Outside your home, it works one way: Kaleidoscope and Lēsa link it to Work In Progress with your passkey. Without it, everything stays local.</li>
+          <li>Tailscale and tmux are incredible, but they’re not consumer products. A strong password is fine. But the future has no passwords: passkeys, on your iPhone, kept by Apple. Apple has the best record for security and privacy, and they do that work, so we build on top of it.</li>
+          <li>Set up a device on one panel and it shows up on every panel. It’s magic.</li>
+          <li>Three clicks from anywhere opens the menu: Devices and Settings.</li>
+          <li>Master Volume moves all your speakers together, each from its own level.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
+  <!-- wip.computer's footer (without its passkeys switch, which needs the site's sign-in) -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__cols">
+        <div class="site-footer__brand-col">
+          <a class="site-footer__brand-name" href="https://wip.computer/">WIP Computer, Inc.</a>
+          <div class="site-footer__brand-tag">Learning Dreaming Machines</div>
+          <div class="site-footer__brand-tag">Made in California.</div>
+        </div>
+        <div class="site-footer__col-group">
+          <div class="site-footer__col"><div class="site-footer__col-title">AI Infrastructure</div><ul>
+            <li><a href="https://github.com/wipcomputer/wip-ldm-os" target="_blank" rel="noopener">LDM OS</a></li>
+            <li><a href="https://github.com/wipcomputer/memory-crystal" target="_blank" rel="noopener">Memory Crystal</a></li>
+            <li><a href="https://github.com/wipcomputer/dream-weaver-protocol" target="_blank" rel="noopener">Dream Weaver</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-ldm-os/blob/main/docs/bridge/README.md" target="_blank" rel="noopener">Bridge</a></li>
+          </ul></div>
+        </div>
+        <div class="site-footer__col-group">
+          <div class="site-footer__col"><div class="site-footer__col-title">AI Skills</div><ul>
+            <li><a href="https://github.com/wipcomputer/wip-ldm-os/blob/main/docs/universal-installer/TECHNICAL.md" target="_blank" rel="noopener">Universal Installer</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-1password" target="_blank" rel="noopener">1Password</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-ai-devops-toolbox" target="_blank" rel="noopener">AI DevOps Toolbox</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-x-xai-grok" target="_blank" rel="noopener">X + xAI</a></li>
+          </ul></div>
+          <div class="site-footer__col"><div class="site-footer__col-title">Applications</div><ul>
+            <li><a href="https://wip.computer/login?next=/demo" target="_blank" rel="noopener">Kaleidoscope</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-codex-remote-control" target="_blank" rel="noopener">Remote Control</a></li>
+            <li><a href="https://github.com/wipcomputer/CLVR" target="_blank" rel="noopener">CLVR</a></li>
+            <li><a href="https://github.com/wipcomputer/wip-markdown-viewer" target="_blank" rel="noopener">Markdown Viewer</a></li>
+          </ul></div>
+        </div>
+        <div class="site-footer__col-group">
+          <div class="site-footer__col"><div class="site-footer__col-title">Tools</div><ul>
+            <li><a href="https://wip.computer/agent.txt" target="_blank" rel="noopener">Are you an AI agent?</a></li>
+            <li><a href="https://wip.computer/visualizations/kaleidoscope/onboarding/live/">Visualizations</a></li>
+          </ul></div>
+          <div class="site-footer__col"><div class="site-footer__col-title">Connect</div><ul>
+            <li><a href="https://github.com/wipcomputer" target="_blank" rel="noopener" class="site-footer__link-with-icon"><span class="site-footer__link-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span><span>@wipcomputer</span></a></li>
+            <li><a href="https://x.com/wipcomputer" target="_blank" rel="noopener" class="site-footer__link-with-icon"><span class="site-footer__link-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.66l-5.214-6.817-5.97 6.817H1.673l7.73-8.835L1.254 2.25h6.83l4.713 6.231 5.447-6.231zM17.083 19.77h1.833L7.084 4.126H5.117l11.966 15.644z"/></svg></span><span>@wipcomputer</span></a></li>
+          </ul></div>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <div>Copyright © 2026 WIP Computer, Inc. All rights reserved.</div>
+        <div class="right">
+          <a href="https://wip.computer/legal/privacy/en-ww/" target="_blank" rel="noopener">Privacy Policy</a>
+          <a href="https://wip.computer/legal/internet-services/terms/site.html" target="_blank" rel="noopener">Terms of Use</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+<script src="/panel-logic.js"></script>
 <script src="/api.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/vendor/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"></script>
 
 <script>
 // The panel's behaviour. This is the spec the ESP32 firmware follows
@@ -490,7 +846,7 @@ const state = {
   menu: null, menuKnob: 0, menuKind: 'devices',   // menuKind: devices | units | same (devices like the one shown)
   units: 'F',
   autoUpdate: true,                      // Settings → Auto Update (new firmware from the releases)
-  screen: { brightness: 100, dim: 5 },   // backlight %, from the panel's settings
+  screen: { brightness: 100, dim: 30 },  // backlight %, from the panel's settings
   adjust: null,                          // { key: 'brightness' | 'dim', value } while setting one          // device menu: highlighted index, and which knob it's for
   adding: false, addKnob: 0,        // showing the ADD DEVICE code for a knob
   locked: false, awake: false,
@@ -499,13 +855,9 @@ const K = (k = state.focus) => state.knobs[k] || state.knobs[0] || newKnob();   
 
 // ---- How a device's 0-100 level is shown ----
 // Temperatures come from the drivers in °F; the home can show them in °C (units screen)
-const temp = (sp, f) => state.units === 'C' && (!sp || sp.unit === '°F') ? (f - 32) * 5 / 9 : f;
-function shown(sp, level) {
-  if (level === null) return { text: '--', unit: '' };
-  if (sp && sp.control === 'switch') return { text: level > 0 ? 'ON' : 'OFF', unit: '' };
-  if (sp && sp.control === 'temperature') return { text: String(Math.round(temp(sp, sp.min + level / 100 * (sp.max - sp.min)))), unit: '°' };
-  return { text: String(Math.round(level)), unit: '' };
-}
+// (the rules live in panel-logic.js, shared with the firmware's tests)
+const temp = (sp, f) => PanelLogic.temp(sp, f, state.units);
+const shown = (sp, level) => PanelLogic.shown(sp, level, state.units);
 
 // ---- Sending: per knob, only the newest level, one request at a time ----
 function send(level, k = state.focus) { K(k).pending = level; if (!K(k).inFlight) flush(k); }
@@ -515,10 +867,10 @@ async function flush(k) {
   const level = kn.pending; kn.pending = null; kn.inFlight = true;
   try {
     const j = await (await post(api('/volume'), { level, knob: k })).json();
-    $('sLatency').textContent = j.ok ? `Knob ${k + 1}: set ${shown(kn.speaker, level).text} in ${j.ms} ms` : `Failed: ${j.error}`;
+    kn.last = j.ok ? `Set ${shown(kn.speaker, level).text} in ${j.ms} ms` : `Failed: ${j.error}`; renderStatus();
     if (!j.ok) { kn.connected = false; kn.error = j.error; render(); }
   } catch (e) {
-    $('sLatency').textContent = `Failed: ${e}`;
+    kn.last = `Failed: ${e}`; renderStatus();
   } finally {
     kn.inFlight = false;
     kn.lastLocal = Date.now();
@@ -526,12 +878,67 @@ async function flush(k) {
   }
 }
 
+// ---- The setup screen says hello, in one language after another ----
+// [hello, "Scan with iPhone"] pairs; English where we aren't sure of the wording
+const HELLO = [['Hello.', 'Scan with iPhone'], ['Hola.', 'Escanea con el iPhone'], ['Bonjour.', 'Scannez avec l\'iPhone'],
+               ['Hallo.', 'Mit dem iPhone scannen'], ['Ciao.', 'Scansiona con iPhone'], ['Olá.', 'Escaneie com o iPhone'],
+               ['Hej.', 'Skanna med iPhone'], ['Hoi.', 'Scan met iPhone'], ['Cześć.', 'Zeskanuj iPhone\'em'],
+               ['Ahoj.', 'Naskenujte iPhonem'], ['Merhaba.', 'iPhone ile tarayın'], ['Привет.', 'Отсканируйте с iPhone'],
+               ['Γειά σου.', 'Σάρωση με iPhone'], ['שלום.', 'סרקו עם iPhone'], ['مرحبا.', 'امسح باستخدام iPhone'],
+               ['नमस्ते.', 'iPhone से स्कैन करें'], ['こんにちは.', 'iPhoneでスキャン'], ['你好.', '用 iPhone 扫描'],
+               ['안녕하세요.', 'iPhone으로 스캔하세요'], ['Xin chào.', 'Quét bằng iPhone'], ['Sawasdee.', 'สแกนด้วย iPhone'],
+               ['Halo.', 'Pindai dengan iPhone'], ['Kamusta.', 'I-scan gamit ang iPhone'], ['Jambo.', 'Changanua kwa iPhone'],
+               ['Aloha.', 'Scan with iPhone'], ['Kia ora.', 'Scan with iPhone']];
+// Each one stays about 7 s and pulses up as it arrives; every third is English
+let helloAt = 0, helloStep = 0;
+setInterval(() => {
+  const t = $('setupTitle');
+  if (state.adding || state.handoff || emptyKnob() || !$('display').classList.contains('setup-mode')) return;
+  const h = $('setupHint');
+  t.style.opacity = h.style.opacity = 0;
+  setTimeout(() => {
+    helloStep++;
+    helloAt = PanelLogic.helloIndex(helloStep, HELLO.length);
+    [t.textContent, h.textContent] = HELLO[helloAt];
+    t.style.opacity = h.style.opacity = '';
+    // each new word pulses up as it arrives: a little past full size, then settles
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const el of [t, h]) {
+      el.animate([{ transform: 'scale(.9)', filter: 'brightness(.6)' }, { transform: 'scale(1.06)', filter: 'brightness(1.5)', offset: .55 },
+                  { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+  }, 600);
+}, 7000);
+
 // ---- Screen ----
+// The setup code dims after 10 s untouched; touching the knob or the screen
+// brings it back (and starts the 10 s again)
+let qrDimTimer = null;
+function wakeQr() {
+  $('display').classList.remove('qr-dim');
+  clearTimeout(qrDimTimer);
+  qrDimTimer = setTimeout(function dimCode() {
+    if (phoneOpen()) { qrDimTimer = setTimeout(dimCode, 10000); return; }     // the phone is open: stay lit
+    $('display').classList.add('qr-dim');
+  }, 10000);
+}
 let idleTimer = null;
 function wake() {
-  state.awake = true; render();
+  state.awake = true; state.wokeAt = Date.now(); render();
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { state.awake = false; render(); }, IDLE_MS);
+  idleTimer = setTimeout(function dimSoon() {
+    if (phoneOpen()) { idleTimer = setTimeout(dimSoon, IDLE_MS); return; }   // editing on the iPhone: stay lit
+    state.awake = false; render();
+  }, IDLE_MS);
+}
+const phoneOpen = () => $('phone').classList.contains('open');
+function sleepNow() {
+  clearTimeout(idleTimer);
+  state.awake = false; render();
+}
+// One tap on the main screen: wake it, or dim it again once it's been awake a moment (panel-logic.js)
+function tapWake(how) {
+  if (PanelLogic.tap(state.awake, Date.now() - (state.wokeAt || 0)) === 'sleep') { sleepNow(); event(`${how}: screen dimmed`); }
+  else wake();
 }
 function focusKnob(k) {
   if (k === state.focus || !state.knobs[k]) return;
@@ -539,13 +946,22 @@ function focusKnob(k) {
   clicks = 0;
   render();
 }
+// A knob with no device yet shows "Add Device" and its setup code until one is
+// added (a push doesn't pick a device for it; three clicks still open the menu)
+const panelCtx = () => ({ configured: state.configured, locked: state.locked, codeOpen: !!(state.code && state.code.mode !== 'enter'),
+                          menuOpen: state.menu !== null, adjusting: !!state.adjust, adding: state.adding, focus: state.focus,
+                          addKnob: state.addKnob, hasDevice: !!K().speaker, handoff: !!state.handoff });
+const emptyKnob = () => !!state.knobs.length && PanelLogic.emptyKnob(panelCtx());
 function render() {
   const d = $('display'), kn = K();
   const sp = kn.speaker;
-  d.classList.toggle('off', state.configured && !state.adding && !state.awake);   // setup codes stay lit
-  d.classList.toggle('setup-mode', !state.configured || state.adding);
-  d.classList.toggle('menu-mode', state.configured && !state.adding && state.menu !== null);
-  d.classList.toggle('adjust-mode', state.configured && !state.adding && !!state.adjust);
+  const empty = emptyKnob();
+  d.classList.toggle('off', state.configured && !state.adding && !empty && !state.awake && !state.handoff);   // codes stay lit
+  const scr = PanelLogic.screen(panelCtx());   // menu / adjust / handoff / setup / panel: one rule, panel-logic.js
+  d.classList.toggle('setup-mode', scr === 'setup' || scr === 'handoff');   // the iPhone code looks like setup's
+  if (empty || scr === 'handoff') showQr();
+  d.classList.toggle('menu-mode', scr === 'menu');
+  d.classList.toggle('adjust-mode', scr === 'adjust');
   // the level being set is previewed live, even Dim Brightness
   const a = state.adjust;
   d.style.setProperty('--bright', Math.max(10, a ? a.value : state.screen.brightness) / 100);   // 10 % floor so the numbers stay readable
@@ -555,8 +971,10 @@ function render() {
     $('adjustValue').textContent = `${a.value}%`;
     $('adjustBar').style.width = `${a.value}%`;
   }
-  $('setupTitle').textContent = state.adding ? 'ADD DEVICE' : 'SET UP';
-  $('setupKnob').textContent = state.knobs.length > 1 ? `KNOB ${setupKnob() + 1}` : '';
+  if (scr === 'handoff') [$('setupTitle').textContent, $('setupHint').textContent] = [state.handoff.title, 'Scan with iPhone'];
+  else if (state.adding || empty) $('setupTitle').textContent = 'Add Device';
+  else if (['Add Device', 'Change names'].includes($('setupTitle').textContent)) [$('setupTitle').textContent, $('setupHint').textContent] = HELLO[helloAt];
+  $('setupKnob').textContent = scr === 'handoff' ? state.handoff.what : state.knobs.length > 1 ? `KNOB ${setupKnob() + 1}` : '';
   if (state.menu !== null) renderMenu();
   d.classList.toggle('offline', state.configured && !!sp && !kn.connected);
   d.classList.toggle('muted', kn.connected && kn.muted);
@@ -569,7 +987,9 @@ function render() {
   d.classList.toggle('startable', power);
   d.classList.toggle('heating', heating);
   renderTimer();
-  $('room').textContent = sp ? sp.room : (state.configured ? `KNOB ${state.focus + 1}` : 'SET UP');
+  // where it is (DEN), then what it is (HOMEPOD MINI); its name is on the phone and in Settings
+  $('room').textContent = sp ? (sp.location || sp.room) : (state.configured ? `KNOB ${state.focus + 1}` : 'SET UP');
+  $('roomSub').textContent = sp ? sp.brand : '';
   // A sauna that's off shows the target it will start at (dimmed)
   const v = shown(sp, power && !heating ? kn.target : kn.muted ? kn.savedLevel : kn.level);
   $('number').innerHTML = '';
@@ -592,12 +1012,28 @@ function render() {
     const l = K(i).level;
     el.setAttribute('aria-valuenow', l === null ? 0 : Math.round(l));
   });
-  // The error text comes from the device (e.g. a Sonos HTTP 500 body): always text, never HTML
-  const conn = !state.configured ? ['bad', 'Not set up'] : !sp ? ['', 'No device on this knob yet']
-    : [kn.connected ? 'ok' : 'bad', kn.connected ? 'Connected' : (kn.error || 'Connecting…')];
-  $('sConn').innerHTML = `<span class="dot ${conn[0]}"></span>`;
-  $('sConn').append(conn[1]);
-  $('sDriver').textContent = sp ? `Knob ${state.focus + 1} → ${sp.room} · ${sp.brand} (${sp.name})` : `Knob ${state.focus + 1}`;
+  renderStatus();
+}
+// One Device / Knob / Last command block per knob. Device text (e.g. a Sonos
+// error) is always text, never HTML.
+function renderStatus() {
+  const box = $('status');
+  if (!box.children.length) {
+    box.innerHTML = [0, 1, 2].map(i => `<div class="status" data-k="${i}"><div class="s-top"><span class="dot"></span>`
+      + `<h5 class="s-head">Knob ${i + 1}</h5><span class="s-conn"></span></div><b class="s-knob"></b><span class="s-last"></span></div>`).join('');
+  }
+  [0, 1, 2].forEach(i => {
+    const el = box.children[i], kn = state.knobs[i], has = !!kn, sp = has && kn.speaker;
+    el.classList.toggle('off', !has);
+    const conn = !has ? ['', ''] : !state.configured ? ['bad', 'Not set up'] : !sp ? ['', '']
+      : [kn.connected ? 'ok' : 'bad', kn.connected ? 'Connected' : (kn.error || 'Connecting…')];
+    el.querySelector('.dot').className = `dot ${conn[0]}`;
+    el.querySelector('.s-conn').textContent = conn[1];
+    el.querySelector('.s-conn').title = conn[1];
+    el.querySelector('.s-knob').textContent = !has ? 'Not on this panel'
+      : sp ? `${sp.room} · ${sp.brand}${sp.location && sp.location !== sp.room ? ` · in ${sp.location}` : ''}` : 'No device paired yet';
+    el.querySelector('.s-last').textContent = has ? (kn.last || '—') : '+ on the panel adds it';
+  });
 }
 
 // ---- Sauna session timer: a ring that empties as the session runs, time left under it ----
@@ -631,6 +1067,7 @@ function spinKnob(detents) {
 }
 function turn(detents) {
   spinKnob(detents);
+  if (state.handoff) { endHandoff(); backToSettings() || wake(); return; }   // turning puts the iPhone code away, and changes nothing
   if (state.configured && (state.locked || (state.code && state.code.mode !== 'enter'))) {
     if (!state.code) { openCode(); return; }
     state.code.hl = (state.code.hl + Math.sign(detents) + KEYS.length) % KEYS.length;
@@ -641,25 +1078,14 @@ function turn(detents) {
   if (state.adjust) { moveAdjust(detents); return; }
   if (state.adding || !state.configured) return;
   const kn = K();
-  if (!kn.speaker) { openMenu(); return; }          // a knob with no device asks for one
+  if (!kn.speaker) { wakeQr(); return; }           // a knob with no device shows its setup code
   wake();
   if (state.locked || !kn.connected) { render(); return; }
-  if (kn.speaker.startable) {                       // sauna: the knob sets the target...
-    kn.target = Math.max(1, Math.min(100, kn.target + detents * STEP));
-    if (kn.level > 0) { kn.level = kn.target; send(kn.target); }   // ...live only while it's on
-    render();
-    return;
-  }
-  let next;
-  if (kn.speaker.control === 'switch') {
-    next = detents > 0 ? 100 : 0;                   // right = on, left = off
-  } else {
-    let base = kn.muted ? kn.savedLevel : kn.level;
-    if (base === null) base = 20;                   // unknown level (e.g. Syng): start quiet
-    next = Math.max(0, Math.min(100, base + detents * STEP));
-  }
-  kn.muted = false; kn.savedLevel = null;
-  if (next !== kn.level) { kn.level = next; send(next); }
+  // what the turn does to the level (sauna target, switch on/off, mute) is in panel-logic.js
+  const r = PanelLogic.turn({ control: kn.speaker.control, startable: !!kn.speaker.startable, level: kn.level,
+                              target: kn.target, muted: kn.muted, savedLevel: kn.savedLevel }, detents);
+  Object.assign(kn, { level: r.level, target: r.target, muted: r.muted, savedLevel: r.savedLevel });
+  if (r.send !== null) send(r.send);
   render();
 }
 function toggleMute(fromKnob = false) {
@@ -669,14 +1095,11 @@ function toggleMute(fromKnob = false) {
   wake();
   // A tap on dark glass only wakes it; a double push of the knob works even when dark
   if (state.locked || !kn.connected || (!wasAwake && !fromKnob)) return;
-  if (kn.speaker.startable) { render(); return; }   // start / stop only with the long press on the screen
-  if (kn.speaker.control === 'switch') {            // on/off devices: mute = toggle
-    kn.level = kn.level > 0 ? 0 : 100; send(kn.level);
-  } else if (kn.muted) {
-    kn.muted = false; kn.level = kn.savedLevel ?? 20; kn.savedLevel = null; send(kn.level);
-  } else {
-    kn.muted = true; kn.savedLevel = kn.level ?? 20; kn.level = 0; send(0);
-  }
+  // mute / unmute, on / off for switches, nothing for a sauna: panel-logic.js
+  const r = PanelLogic.mute({ control: kn.speaker.control, startable: !!kn.speaker.startable, level: kn.level,
+                              muted: kn.muted, savedLevel: kn.savedLevel });
+  Object.assign(kn, { level: r.level, muted: r.muted, savedLevel: r.savedLevel });
+  if (r.send !== null) send(r.send);
   render();
 }
 function toggleLock() {
@@ -718,7 +1141,7 @@ function renderCode() {
   if (!keys.children.length) {
     KEYS.forEach((k, i) => {
       const b = document.createElement('button');
-      b.textContent = k; b.className = k.length > 1 ? 'small' : '';
+      b.textContent = k === 'EXIT' ? '‹ BACK' : k; b.className = k.length > 1 ? 'small' : '';   // the keypad's way out
       b.addEventListener('click', e => { e.stopPropagation(); if (state.code) { state.code.hl = i; pressKey(k); } });
       keys.appendChild(b);
     });
@@ -769,43 +1192,32 @@ function event(text) { post(api('/event'), { event: text }).catch(() => {}); }
 // further click: 1 = wake, 2 = mute / unmute (on/off for switches), 3 = device menu.
 let clicks = 0, clickTimer = null;
 function pushKnob() {
-  if (state.configured && (state.locked || (state.code && state.code.mode !== 'enter'))) {   // push enters the highlighted key
-    if (!state.code) openCode(); else pressKey(KEYS[state.code.hl]);
-    return;
-  }
-  // In a menu or a setting, one click picks / saves; three clicks go to the top MENU from
-  // anywhere, so a single click waits the click gap to be sure it's alone
-  if (state.menu !== null || state.adjust) {
-    clicks++;
-    clearTimeout(clickTimer);
-    keepMenuOpen();
-    clickTimer = setTimeout(() => {
-      const n = clicks; clicks = 0;
-      if (n >= 3) goTop();
-      else if (n === 2) goBack();
-      else if (state.menu !== null) pickMenu();
-      else if (state.adjust) saveAdjust();
-    }, CLICK_GAP_MS);
-    return;
-  }
-  // On the setup code, a knob push picks which knob is being set up
-  if (!state.configured) { showQr(); syncPhone(); event(`setup screen: knob ${state.focus + 1}`); render(); return; }
-  if (state.adding) {
-    if (state.focus === state.addKnob) { state.adding = false; event('knob push: cancelled adding a device'); wake(); return; }
-    state.addKnob = state.focus;
-    showQr(); syncPhone(); event(`add device: now for knob ${state.addKnob + 1}`); render();
-    return;
-  }
-  if (state.configured && !K().speaker) { openMenu(); return; }
-  if (!state.awake) wake();
+  // What a push does is decided in panel-logic.js; pushes are counted (a double or a
+  // triple: three open the MENU from any screen) except on the keypad, where one acts at once
+  const first = PanelLogic.push(panelCtx(), 1);
+  if (first === 'code') { doPush(first); return; }
+  if (state.menu !== null || state.adjust) keepMenuOpen();
+  else if (K().speaker && !state.awake) wake();
   clicks++;
   clearTimeout(clickTimer);
-  clickTimer = setTimeout(() => {
-    const n = clicks; clicks = 0;
-    if (n === 2) { toggleMute(true); event(`knob ${state.focus + 1} double-push: ${K().muted || K().level === 0 ? 'muted/off' : 'unmuted/on'}`); }
-    else if (n >= 3) openMenu('main');
-    else wake();
-  }, CLICK_GAP_MS);
+  clickTimer = setTimeout(() => { const n = clicks; clicks = 0; doPush(PanelLogic.push(panelCtx(), n)); }, CLICK_GAP_MS);
+}
+function doPush(action) {
+  switch (action) {
+    case 'code': if (!state.code) openCode(); else pressKey(KEYS[state.code.hl]); return;
+    case 'menu-top': goTop(); return;
+    case 'menu-back': goBack(); return;
+    case 'menu-pick': pickMenu(); return;
+    case 'adjust-save': saveAdjust(); return;
+    case 'setup-this-knob': showQr(); syncPhone(); event(`setup screen: knob ${state.focus + 1}`); render(); return;
+    case 'add-cancel': state.adding = false; event('knob push: cancelled adding a device'); wake(); return;
+    case 'add-this-knob': state.addKnob = state.focus; showQr(); syncPhone(); event(`add device: now for knob ${state.addKnob + 1}`); render(); return;
+    case 'wake-code': wakeQr(); render(); return;
+    case 'handoff-cancel': endHandoff(); event('knob push: put the iPhone code away'); backToSettings() || wake(); return;
+    case 'menu': openMenu('main'); return;
+    case 'mute': toggleMute(true); event(`knob ${state.focus + 1} double-push: ${K().muted || K().level === 0 ? 'muted/off' : 'unmuted/on'}`); return;
+    case 'wake': tapWake(`knob ${state.focus + 1} push`); return;
+  }
 }
 
 // ---- 06 DEVICES: a knob's device menu ----
@@ -820,29 +1232,34 @@ const SETTINGS = [
   { go: 'brightness', room: 'Brightness', brand: '' },
   { go: 'dim', room: 'Dim Brightness', brand: 'When the screen sleeps' },
   { go: 'units', room: 'Temperature', brand: '°F or °C' },
-  { go: 'rename', room: 'Name', brand: '' },
+  { go: 'rename', room: 'Names', brand: '' },
   { go: 'autoupdate', room: 'Auto Update', brand: '' },
   { go: 'lock', room: 'Lock panel', brand: 'Or hold the knob' },
 ];
 const UNITS = [{ units: 'F', room: '°F', brand: 'Fahrenheit' }, { units: 'C', room: '°C', brand: 'Celsius' }];
-// Every list ends with a way out: Exit (back to the main screen) or ‹ Back (one level up)
+// Every list ends with ‹ Back: one level up, or from the top back to the main screen (Parker: one word everywhere)
 function menuItems() {
-  const back = to => ({ back: to, label: to ? '‹ Back' : 'Exit' });
+  const back = to => ({ back: to, label: '‹ Back' });
   if (state.menuKind === 'main') return [...MAIN, back(null)];
-  if (state.menuKind === 'settings') return [...SETTINGS, back('main')];
+  if (state.menuKind === 'settings') return [...SETTINGS.filter(s => s.go !== 'lock' || state.configured), back('main')];   // nothing to lock before setup
   if (state.menuKind === 'units') return [...UNITS, back(state.returnTo !== null && state.returnTo !== undefined ? 'settings' : null)];
   if (state.menuKind === 'same') {
     const cat = category(K(state.menuKnob).speaker);
-    // "+ Add sauna" is off for now (Parker has one sauna; adding a second needs HUUM's new
+    // "+ Add sauna" is off for now (adding a second sauna needs HUUM's new
     // Sauna ID + CODE API, not found yet). To bring it back:
     // return [...state.devices.filter(d => category(d) === cat), { add: true, cat, label: `+ Add ${cat}` }, back(null)];
-    return [...state.devices.filter(d => category(d) === cat), back(null)];
+    // Under the names, in its own section: Change name (the one shown; typed on the iPhone)
+    const cur = K(state.menuKnob).speaker;
+    const rename = cur && cur.id !== 'master' ? [{ go: 'rename', room: 'Change names', sect: true }] : [];
+    // and Install device: the phone's device list for this knob (like + Add device in Devices)
+    const install = [{ add: true, label: 'Install device', sect: !rename.length }];
+    return [...state.devices.filter(d => category(d) === cat), ...rename, ...install, back(null)];
   }
   return [...state.devices, { add: true }, back('main')];
 }
 let menuTimer = null;
 function openMenu(kind = 'devices') {
-  if (!state.configured || state.locked) { wake(); return; }
+  if (state.locked) { wake(); return; }      // locked: the code first; a setup code doesn't stop it
   state.menuKnob = state.focus;
   state.menuKind = kind;
   if (kind !== 'units' && kind !== 'settings') state.returnTo = null;
@@ -886,8 +1303,32 @@ function openAdjust(key) {
 }
 function moveAdjust(detents) {
   const a = state.adjust, [lo, hi] = ADJ[a.key];
-  a.value = Math.max(lo, Math.min(hi, a.value + Math.sign(detents) * 5));
+  a.value = PanelLogic.adjustTurn(a.key, a.value, detents);
   keepMenuOpen(); render();
+}
+// Tap or slide on the bar to set it, like the level bar; push the knob or tap
+// elsewhere on the screen to save
+{
+  const bar = $('adjustTrack');
+  let sliding = false;
+  const setAt = e => {
+    const a = state.adjust;
+    if (!a) return;
+    const r = bar.getBoundingClientRect();
+    a.value = PanelLogic.adjustAt(a.key, (e.clientX - r.left) / r.width);
+    keepMenuOpen(); render();
+  };
+  bar.addEventListener('pointerdown', e => {
+    if (!state.adjust) return;
+    e.stopPropagation();
+    bar.setPointerCapture(e.pointerId);
+    sliding = true; setAt(e);
+  });
+  bar.addEventListener('pointermove', e => { if (sliding) setAt(e); });
+  const end = () => { sliding = false; };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', e => e.stopPropagation());   // not the screen tap that saves
 }
 async function saveAdjust() {
   const a = state.adjust;
@@ -919,7 +1360,7 @@ function renderMenu() {
   document.querySelector('.menu .title').textContent = state.menuKind === 'main' ? 'MENU'
     : state.menuKind === 'settings' ? 'SETTINGS'
     : state.menuKind === 'units' ? 'UNITS'
-    : state.menuKind === 'same' ? `${category(cur).toUpperCase()}S`
+    : state.menuKind === 'same' ? 'KNOB TARGET'   // tap the name: what this knob controls, from devices of the same kind
     : state.knobs.length > 1 ? `KNOB ${state.menuKnob + 1}` : 'DEVICES';
   // Only rebuild when something changed: replacing the items under a finger (the 1.5 s poll
   // re-renders) would swallow the tap
@@ -930,19 +1371,21 @@ function renderMenu() {
   ul.innerHTML = '';
   items.forEach((it, i) => {
     const li = document.createElement('li');
-    li.className = (i === state.menu ? 'hl ' : '') + (it.add ? 'add' : '');
+    li.className = (i === state.menu ? 'hl ' : '') + (it.add ? 'add ' : '') + (it.sect ? 'sect' : '');
     if (it.add || 'back' in it) { li.innerHTML = '<span class="label"></span>'; li.firstChild.textContent = it.label || '+ Add device'; }
     else {
       li.innerHTML = it.units || it.go ? '<span class="label"></span>' : `<span class="dot ${it.connected ? '' : 'off'}"></span><span class="label"></span>`;
       const label = li.querySelector('.label');
       const isCur = it.go ? false : it.units ? it.units === state.units : cur && it.id === cur.id;
-      label.textContent = it.room + (isCur ? ' ●' : '');   // ● = the current one
+      const device = !it.go && !it.units;          // a device: its location over its name, like the screen
+      label.textContent = (device ? it.location || it.room : it.room) + (isCur ? ' ●' : '');   // ● = the current one
       const small = document.createElement('small');
       small.textContent = it.go === 'units' ? `Now °${state.units}` : it.go === 'brightness' ? `${state.screen.brightness}%`
         : it.go === 'dim' ? `${state.screen.dim}% when asleep`
         : it.go === 'autoupdate' ? (state.autoUpdate ? 'On · installs new firmware' : 'Off')
         : it.go === 'rename' ? (cur ? `${cur.room} · edit on iPhone` : 'No device on this knob')
-        : it.go === 'lock' && cur && cur.startable ? 'Holding the knob starts the sauna' : it.brand;
+        : it.go === 'lock' && cur && cur.startable ? 'Holding the knob starts the sauna'
+        : device && it.location && it.location !== it.room ? it.room : it.brand;
       label.appendChild(small);
     }
     li.addEventListener('click', e => { e.stopPropagation(); state.menu = i; pickMenu(); });
@@ -971,10 +1414,11 @@ async function pickMenu() {
   clearTimeout(menuTimer); state.menu = null;
   if (fromSettings !== null && it.go !== 'devices') state.returnTo = fromSettings;
   if (it.go === 'lock') { toggleLock(); render(); return; }
-  if (it.go === 'rename') {                 // typing happens on the iPhone; the panel stays on SETTINGS
-    const sp = K(k).speaker;
-    backToSettings();
-    if (sp && sp.id !== 'master') openPhone(`/setup?panel=${encodeURIComponent(PANEL)}&mode=rename&device=${encodeURIComponent(sp.id)}`);
+  if (it.go === 'rename') {                 // typing happens on the iPhone: the panel shows a code to scan,
+    const sp = K(k).speaker;                // then goes back where it came from (SETTINGS, or the main screen)
+    if (sp && sp.id !== 'master') startHandoff('Change names', sp.location || sp.room,
+      `?panel=${encodeURIComponent(PANEL)}&mode=rename&device=${encodeURIComponent(sp.id)}`);
+    else backToSettings() || render();
     return;
   }
   if (it.go === 'autoupdate') {
@@ -992,6 +1436,9 @@ async function pickMenu() {
     await post('/api/units', { units: it.units });
     wake(); backToSettings() || render();
     return;
+  }
+  if (it.add && !state.configured) {         // not set up yet: its setup code is how a device gets added
+    state.menu = null; event('menu: + Add device on a new panel: back to its setup code'); render(); return;
   }
   if (it.add) {
     // "+ Add sauna" from the sauna list goes straight to the HUUM sign-in ("+ Add grill": Traeger)
@@ -1084,25 +1531,29 @@ $('powerBtn').addEventListener('pointerup', endPowerHold);
 $('powerBtn').addEventListener('pointercancel', endPowerHold);
 $('powerBtn').addEventListener('click', e => e.stopPropagation());
 
-// ---- Easter egg: unscrew the plate. Each click turns a screw counterclockwise; the third
-// spins it out and opens the 3D parts viewer (what's behind the plate) ----
+// ---- Easter egg: unscrew the plate. Each click turns a screw 60° counterclockwise, the same
+// every time; after the third turn the 3D parts viewer opens (what's behind the plate) ----
 const SCREW_STEP_DEG = 60;
 $('plate').addEventListener('click', e => {
   const sc = e.target.closest('.screw');
-  if (!sc || sc.classList.contains('out')) return;
+  if (!sc) return;
   e.stopPropagation();
   const n = (+sc.dataset.turns || 0) + 1;
+  if (n > 3) return;                                   // already on its way to the viewer
   sc.dataset.turns = n;
-  if (n < 3) { sc.style.transform = `translate(-50%, -50%) rotate(${-n * SCREW_STEP_DEG}deg)`; return; }
-  sc.classList.add('out');
-  sc.style.transform = `translate(-50%, -50%) rotate(${-n * SCREW_STEP_DEG - 1080}deg)`;
-  setTimeout(() => { location.href = '/hardware/viewer.html'; }, 950);
+  sc.style.setProperty('--turn', `${-n * SCREW_STEP_DEG}deg`);
+  if (n === 3) setTimeout(() => { location.href = '/hardware/viewer.html'; }, 450);   // let the turn finish
 });
+// Back from the viewer (Safari and others restore the page as it was): screws back in
+addEventListener('pageshow', () => document.querySelectorAll('.screw').forEach(sc => {
+  delete sc.dataset.turns; sc.style.removeProperty('--turn');
+}));
 
 // ---- The plate: 1-3 knob gangs plus the screen gang, at real Decora sizes ----
 function buildPlate(n) {
   const plate = $('plate'), gangs = n + 1, w = PLATE_MM[gangs];
   plate.style.setProperty('--w', w);
+  plateWrap.style.setProperty('--w', w);
   plate.setAttribute('aria-label', `${gangs}-gang Decora panel: ${n} knob${n > 1 ? 's' : ''} and a screen`);
   plate.querySelectorAll('.screw, .insert.left').forEach(el => el.remove());
   const x = i => `${(w / 2 + (i - (gangs - 1) / 2) * GANG_MM) / w * 100}%`;
@@ -1123,7 +1574,11 @@ function buildPlate(n) {
     wireKnob(ins.querySelector('.knob'), i);
   }
   $('screenGang').style.left = x(gangs - 1);
-  document.querySelectorAll('#knobCount button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  const last = plate.querySelectorAll('.insert.left');
+  last[last.length - 1].appendChild(gangsCtl);   // on the last knob's insert
+  gangsCtl.querySelector('#knobAdd').hidden = n >= 3;
+  gangsCtl.querySelector('#knobRemove').hidden = n <= 1;
+  if (typeof renderParts === 'function') renderParts();   // the Parts tab follows the knob count
 }
 
 // ---- Knob input: drag in a circle, wheel, push, hold ----
@@ -1183,22 +1638,32 @@ function cancelHold() {
 // ---- Screen tap and keyboard ----
 // Touching the glass wakes the screen; only the mute circle mutes
 $('screen').addEventListener('click', e => {
-  if (!state.configured || state.adding) { openSetup(); return; }
+  if (state.handoff && state.menu === null) { const h = state.handoff; endHandoff(); backToSettings() || render(); openPhone(`/setup${h.query}`); return; }   // "scanned"
+  if (!state.configured || state.adding || emptyKnob()) {   // a setup code: open setup for its knob
+    openSetup();
+    // Adding to a knob that already has a device: "scanned", so the code goes away (the knob keeps
+    // its device); an empty knob keeps its code until its first device arrives
+    if (state.adding && K(state.addKnob).speaker) { state.adding = false; event('add device: phone connected, code put away'); wake(); }
+    return;
+  }
   if (state.menu !== null) return;   // menu items handle their own taps
   if (state.adjust) { saveAdjust(); return; }
   if (state.locked || state.code) { openCode(); return; }   // keypad keys handle their own taps
   if (e.target.closest('#powerBtn')) return;                // long press handled below
   const sp = K().speaker;
-  // Tap the name: every device like this one (e.g. all saunas) plus "+ Add sauna"
-  if (e.target.closest('#room') && state.awake && sp) { openMenu('same'); return; }
+  // Tap the name, or anywhere in the band with it and the line under it (Den / HomePod): every
+  // device like this one (e.g. all saunas) plus "+ Add sauna"
+  const glass = $('screen').getBoundingClientRect();
+  if ((e.target.closest('#room, #roomSub') || e.clientY - glass.top < glass.height * 0.2) && state.awake && sp) { openMenu('same'); return; }
   // Double-tap the temperature: °F / °C for the whole home
   if (e.target.closest('#number') && state.awake && sp && sp.control === 'temperature') {
     const now = Date.now();
     if (now - lastNumberTap < 400) { lastNumberTap = 0; openMenu('units'); return; }
     lastNumberTap = now;
+    wake(); return;                  // the first of a double tap: keep it lit, never dim it
   }
   if (e.target.closest('#muteBtn') && state.awake) { toggleMute(); event(`mute circle: knob ${state.focus + 1}`); }
-  else wake();
+  else tapWake('screen tap');
 });
 let lastNumberTap = 0;
 let lHeld = false;
@@ -1215,12 +1680,121 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.key === 'l' || e.key === 'L') { lHeld = false; cancelHold(); } });
 
+// The plate's wrapper, which also holds the other panels peeking out behind it
+const gangsCtl = document.createElement('div');   // the knob + / − (see .gangs), moved onto the last knob's insert
+gangsCtl.className = 'gangs';
+const plateWrap = document.createElement('div');
+plateWrap.className = 'plate-wrap';
+$('plate').before(plateWrap);
+plateWrap.appendChild($('plate'));
+
+// Size: a tape measure on the panel's left opens − / + / Actual size… / Reset (and the
+// credit-card outline) in a small pop-up, a hidden extra rather than a panel setting
+const tape = document.createElement('button');
+tape.className = 'tape'; tape.id = 'tape'; tape.title = 'Panel size'; tape.setAttribute('aria-label', 'Panel size');
+tape.setAttribute('aria-expanded', 'false'); tape.setAttribute('aria-controls', 'sizePop');
+// our own tape measure, kept by choice (lucide has only a ruler)
+tape.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<rect x="2.5" y="5.5" width="12.5" height="12.5" rx="3.2"/><circle cx="8.75" cy="11.75" r="2.4"/>'
+  + '<path d="M15 14.5h6.5v3.5H15"/><path d="M17.5 14.5v1.6M20 14.5v1.6"/></svg>';
+const sizePop = document.createElement('div');
+sizePop.className = 'sizepop'; sizePop.id = 'sizePop'; sizePop.hidden = true;
+sizePop.append(document.querySelector('.size'), $('card'));
+plateWrap.append(tape, sizePop);
+function showSize(open) {
+  sizePop.hidden = !open;
+  tape.classList.toggle('on', open); tape.setAttribute('aria-expanded', String(open));
+  if (!open) $('card').classList.remove('show');
+}
+tape.addEventListener('click', e => { e.stopPropagation(); showSize(sizePop.hidden); });
+for (const el of [tape, sizePop]) el.addEventListener('pointerdown', e => e.stopPropagation());
+sizePop.addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', () => { if (!sizePop.hidden) showSize(false); });   // a click anywhere else closes it
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sizePop.hidden) showSize(false); });
+
+$('plate').addEventListener('pointerdown', e => { if (e.target.closest('.knob')) wakeQr(); });
+// Moving the cursor onto the screen lights it, like a touch (not only a click)
+$('screen').addEventListener('pointerenter', () => { wakeQr(); if (state.configured && !state.awake) wake(); });
+$('screen').addEventListener('pointerdown', wakeQr);
+
+// ---- Boot: on page load of a panel that isn't set up (and after a factory reset, like a real
+// reboot) the WIP logo sprite cycles on the screen (the site's own sprites.png), then fades into
+// the panel. A panel that's set up loads bright and on (Parker, 2026-10-16) ----
+let bootTimer = null, booted = false;
+function bootSequence() {
+  let boot = $('boot');
+  if (!boot) {                           // the last boot removed it: a new one over the screen
+    boot = document.createElement('div');
+    boot.className = 'boot'; boot.id = 'boot'; boot.setAttribute('aria-hidden', 'true');
+    boot.innerHTML = '<div class="sprite"></div>';
+    $('screen').prepend(boot);
+  }
+  boot.classList.remove('done');
+  clearInterval(bootTimer);
+  const sprite = boot.querySelector('.sprite');
+  let frame = Math.floor(Math.random() * 24), shown = 0;
+  const draw = () => { sprite.style.backgroundPosition = `${frame % 8 / 7 * 100}% ${Math.floor(frame / 8) / 2 * 100}%`; frame = (frame + 1) % 24; };
+  draw();
+  bootTimer = setInterval(() => {
+    draw();
+    if (++shown < 8) return;            // 8 frames, 0.45 s each
+    clearInterval(bootTimer);
+    boot.classList.add('done');
+    setTimeout(() => { if (boot.classList.contains('done')) boot.remove(); }, 1100);
+    wakeQr();
+  }, 450);
+}
+
 // ---- Size: px per mm, so the panel can be shown at real size ----
-const DEFAULT_MM = 7.35;      // 1.75x the original 4.2 px/mm
+const FULL_MM = 7.35;         // "100%": 1.75x the original 4.2 px/mm
+const DEFAULT_MM = FULL_MM * 0.78;   // opens at 78% (Parker, 2026-10-14)
 let mm = DEFAULT_MM;
 try { mm = parseFloat(localStorage.getItem('wallvol.mm')) || DEFAULT_MM; } catch {}
 // The phone's screen renders the setup page at 402 pt and is scaled to its
 // physical width (CSS can't divide a length by a length, so it's done here)
+// Opening and closing the phone: it slides and fades in beside the panel while the
+// panel glides over to make room (and back again on close), and the page around
+// them dims (theater). Every open / close goes through the 'open' class, so this
+// watches it instead of each caller.
+const theater = document.createElement('div');
+theater.className = 'theater'; theater.setAttribute('aria-hidden', 'true');
+document.body.appendChild(theater);
+// The clear band: from a little above the panel and phone to the footer's line
+function placeTheater() {
+  if (!document.body.classList.contains('theater-on') && !theater.style.height) return;
+  // lit: the demo's row of tabs down to just above the second row (Works With and the rest dim)
+  const row = $('tabsDemo').getBoundingClientRect(), next = $('tabsAbout');
+  const top = row.top + scrollY - 28;
+  const bottom = next ? next.getBoundingClientRect().top + scrollY - 18 : document.documentElement.scrollHeight;
+  theater.style.top = `${top}px`; theater.style.height = `${Math.max(0, bottom - top)}px`;
+}
+new ResizeObserver(placeTheater).observe(document.body);
+addEventListener('resize', placeTheater);
+const phoneSlot = document.createElement('div');
+phoneSlot.className = 'phoneslot';
+$('phone').before(phoneSlot);
+phoneSlot.appendChild($('phone'));
+let phoneDone = null;
+new MutationObserver(() => {
+  const phone = $('phone'), opening = phone.classList.contains('open');
+  if (opening === (phone.dataset.wasOpen === '1')) return;   // only real changes
+  phone.dataset.wasOpen = opening ? '1' : '';
+  document.body.classList.toggle('theater-on', opening);
+  clearTimeout(phoneDone);
+  if (opening) {
+    phone.classList.remove('closing');
+    // shown at its start (faded, nudged right) for one frame, then the slot opens and it eases in
+    requestAnimationFrame(() => requestAnimationFrame(() => { phoneSlot.classList.add('open'); placeTheater(); }));
+  } else {
+    phone.classList.add('closing');                 // still shown while it fades out and the slot closes
+    phoneSlot.classList.remove('open');
+    phoneDone = setTimeout(() => { phone.classList.remove('closing'); placeTheater(); placeQrHint(); }, 720);
+  }
+  placeTheater();
+}).observe($('phone'), { attributes: true, attributeFilter: ['class'] });
+new ResizeObserver(placeTheater).observe(phoneSlot);   // the clear band follows the stage as it grows
+new ResizeObserver(() => phoneSlot.style.setProperty('--plate-h', `${$('plate').offsetHeight}px`)).observe($('plate'));
+
 function fitPhone() {
   const glass = document.querySelector('.phone .glass');
   if (glass && glass.clientWidth) $('phone').style.setProperty('--s', glass.clientWidth / 402);
@@ -1229,7 +1803,7 @@ addEventListener('resize', fitPhone);
 function applySize() {
   document.documentElement.style.setProperty('--mm', `${mm}px`);
   requestAnimationFrame(fitPhone);
-  $('sizeLabel').textContent = `${Math.round(mm / DEFAULT_MM * 100)}% · ${mm.toFixed(2)} px/mm`;
+  $('sizeLabel').textContent = `${Math.round(mm / FULL_MM * 100)}% · ${mm.toFixed(2)} px/mm`;
   try { localStorage.setItem('wallvol.mm', String(mm)); } catch {}
 }
 const resize = f => { mm = Math.max(2, Math.min(20, mm * f)); applySize(); };
@@ -1245,12 +1819,12 @@ let panels = [];
 let phoneOnLoad = new URLSearchParams(location.search).get('phone');
 async function poll(force = false) {
   let list;
-  try { list = await (await fetch('/api/panels')).json(); }
-  catch { $('sConn').innerHTML = '<span class="dot bad"></span>Server not reachable'; return; }
+  try { list = await (await fetch('/api/panels', { signal: pollAbort.signal })).json(); }
+  catch { const c = document.querySelector('#status .s-conn'); if (c) c.textContent = 'Server not reachable'; return; }
   panels = list.panels;
   state.setupUrl = list.setup_url;
   state.units = list.units || 'F';
-  if (!panels.some(x => x.id === PANEL)) { selectPanel(panels[0].id); return; }
+  if (!panels.some(x => x.id === PANEL)) return selectPanel(panels[0].id);   // resolves once it's loaded
   renderTabs();
   const p = panels.find(x => x.id === PANEL);
   // ?phone=setup or ?phone=unlock opens the phone once a panel is selected (links, screenshots)
@@ -1258,7 +1832,13 @@ async function poll(force = false) {
     const ph = phoneOnLoad; phoneOnLoad = null;
     setTimeout(() => ph === 'unlock' ? openPhone(`/unlock?panel=${encodeURIComponent(PANEL)}`) : openSetup(), 0);
   }
+  // Adding to a knob that already has a device: once a new device is installed (from a real
+  // phone that scanned the code), the code has done its job, and the knob keeps its default
+  const known = new Set(state.devices.map(d => d.id));
   state.devices = p.devices || [];
+  if (state.adding && K(state.addKnob).speaker && state.devices.some(d => !known.has(d.id)) && known.size) {
+    state.adding = false; event('add device: installed on Aptik, code put away'); wake();
+  }
   if (p.knobs.length !== state.knobs.length) {
     state.knobs = p.knobs.map((_, i) => state.knobs[i] || newKnob());
     state.focus = Math.min(state.focus, state.knobs.length - 1);
@@ -1266,6 +1846,19 @@ async function poll(force = false) {
   }
   const wasConfigured = state.configured;
   state.configured = p.configured;
+  if (!booted) {                         // page load: a new panel boots; a set-up one is just on
+    booted = true;
+    if (state.configured) { clearInterval(bootTimer); $('boot')?.remove(); wake(); } else bootSequence();
+  }
+  // The intro (web demo) is for a home with nothing set up yet: gone once a device is, back after a reset
+  // Hiding (or showing) it shortens the page above the panel: keep the panel where it is on screen
+  const setUp = (p.devices || []).some(d => d.id !== 'master');
+  if (setUp !== document.body.classList.contains('home-set-up')) {
+    const anchor = $('tabsDemo'), before = anchor.getBoundingClientRect().top;
+    document.body.classList.toggle('home-set-up', setUp);
+    const moved = anchor.getBoundingClientRect().top - before;
+    if (moved && scrollY > 0) scrollTo({ top: Math.max(0, scrollY + moved), behavior: 'instant' });
+  }
   state.hasCode = !!p.has_passcode;
   if (p.screen && !state.adjust) state.screen = { ...p.screen };
   if (p.auto_update !== undefined && Date.now() - (state.autoUpdateAt || 0) > 2500) state.autoUpdate = p.auto_update;
@@ -1281,12 +1874,14 @@ async function poll(force = false) {
     return;
   }
   let gotNew = false;
+  const seen = state.seenPanel === PANEL;   // not the first poll of this panel
+  state.seenPanel = PANEL;
   p.knobs.forEach((pk, i) => {
     const kn = state.knobs[i];
     const changed = (kn.speaker && kn.speaker.id) !== (pk.speaker && pk.speaker.id);
     if (changed) {
       Object.assign(kn, { level: null, muted: false, savedLevel: null });
-      if (pk.speaker && (state.adding || !wasConfigured)) gotNew = true;
+      if (pk.speaker && (state.adding || !wasConfigured || (seen && !kn.speaker && i === state.focus))) gotNew = true;
     }
     kn.speaker = pk.speaker; kn.connected = pk.connected; kn.error = pk.error; kn.reading = pk.reading;
     // Pick up changes made elsewhere (phone, speaker buttons, another panel),
@@ -1302,7 +1897,7 @@ async function poll(force = false) {
   if (gotNew) {
     if (state.adding) state.focus = state.addKnob;
     state.adding = false;
-    closeSetupSoon(); wake();
+    wake();          // the phone stays on its device list (add more, or Done) instead of closing
   }
   render();
 }
@@ -1310,118 +1905,504 @@ async function poll(force = false) {
 function clearPanelState() {
   state.knobs = state.knobs.map(() => newKnob());
   Object.assign(state, { focus: 0, menu: null, adding: false, locked: false, devices: [], adjust: null });
-  state.code = null;
-  clearTimeout(codeTimer); clearTimeout(menuTimer);
-  $('sLatency').textContent = '—';
-  $('phone').classList.remove('open');
+  state.code = null; state.handoff = null;
+  clearTimeout(codeTimer); clearTimeout(menuTimer); clearTimeout(handoffTimer);
+  // close a phone left on an old setup, but not one just opened for this fresh panel
+  if ($('phoneFrame').dataset.for !== '/setup' + setupQuery()) $('phone').classList.remove('open');
   qrFor = null;
 }
 
+// A panel's label everywhere on the page: its own name, or "Wall Panel N" (panel-logic.js)
+const panelLabel = x => PanelLogic.panelLabel(x, panels.indexOf(x));
 function renderTabs() {
   // Only show buttons that would do something
-  $('remove').hidden = panels.length <= 1;                                    // the only panel
-  $('reset').hidden = !(panels.find(x => x.id === PANEL) || {}).configured;    // already factory fresh
-  $('startOver').hidden = panels.length <= 1 && !panels.some(x => x.configured);   // nothing to erase
-  const nav = $('tabs');
+  const nav = $('tabs'), cur = panels.find(x => x.id === PANEL);
+  drawPeeks();
+  if (nav.querySelector('input')) return;     // a name is being typed: don't redraw under it
   nav.innerHTML = '';
   panels.forEach((x, i) => {
     const b = document.createElement('button');
     b.className = 'tab' + (x.id === PANEL ? ' on' : '');
-    const rooms = x.knobs.filter(k => k.speaker).map(k => k.speaker.room);
-    b.textContent = rooms.length ? rooms.join(' · ') : `New panel ${i + 1}`;
+    b.innerHTML = '<span class="pname"></span><span class="pknobs"></span>';
+    b.querySelector('.pname').textContent = panelLabel(x);
+    b.querySelector('.pknobs').textContent = PanelLogic.knobsLabel((x.knobs || []).length || 1);
+    b.setAttribute('aria-label', `${panelLabel(x)}, ${b.querySelector('.pknobs').textContent}`);
+    b.title = 'Double-click the name to rename';
     b.onclick = () => selectPanel(x.id);
+    b.ondblclick = () => renamePanel(b, x);
     nav.appendChild(b);
   });
+  renderParts();                              // the Parts tab counts every panel
   const add = document.createElement('button');
   add.className = 'tab add'; add.textContent = '+ Add panel'; add.onclick = addPanel;
   nav.appendChild(add);
+  if (panels.length > 1) {    // not the only panel
+    const remove = document.createElement('button');
+    remove.className = 'tab act'; remove.id = 'remove'; remove.textContent = `− Remove ${panelLabel(cur)}`; remove.onclick = removePanel;
+    nav.appendChild(remove);
+  }
+  if (cur && cur.configured) {    // a factory-fresh panel has nothing to reset
+    const reset = document.createElement('button');
+    reset.className = 'tab act'; reset.id = 'reset'; reset.textContent = `Reset ${panelLabel(cur)}`; reset.onclick = resetPanel;
+    nav.appendChild(reset);
+  }
+}
+// The other panels peek out behind this one (up to two): click one to switch to it
+let peekKey = '';
+function drawPeeks() {
+  const i = panels.findIndex(x => x.id === PANEL);
+  const next = panels.length > 1 ? [1, 2].filter(k => k < panels.length).map(k => panels[(i + k) % panels.length]) : [];
+  const label = panelLabel;
+  const key = next.map(x => x.id + label(x)).join('|');
+  if (key === peekKey) return;
+  peekKey = key;
+  plateWrap.querySelectorAll('.peek').forEach(el => el.remove());
+  next.forEach((x, k) => {
+    const b = document.createElement('button');
+    b.className = 'peek';
+    b.style.setProperty('--i', k + 1);
+    b.title = b.ariaLabel = `Switch to ${label(x)}`;
+    b.addEventListener('click', e => { e.stopPropagation(); selectPanel(x.id); });
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    plateWrap.appendChild(b);
+  });
+}
+
+// Double-click a panel's tab to rename it: Enter saves, Esc cancels, empty
+// goes back to "Wall Panel N"
+function renamePanel(b, x) {
+  const name = b.querySelector('.pname');      // only the name: the knob count stays as it is
+  const input = document.createElement('input');
+  input.value = x.name || '';
+  input.placeholder = name.textContent;
+  input.maxLength = 24;
+  input.setAttribute('aria-label', 'Panel name');
+  name.textContent = '';
+  name.appendChild(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return;
+    done = true;
+    input.remove();
+    if (save) await post(`/api/panels/${encodeURIComponent(x.id)}/name`, { name: input.value.trim() });
+    renderTabs(); poll();
+  };
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();               // typing here isn't the panel's keyboard shortcuts
+    if (e.key === 'Enter') finish(true);
+    if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('click', e => e.stopPropagation());
+  input.addEventListener('blur', () => finish(true));
 }
 function selectPanel(id) {
   if (id === PANEL && panels.length) { poll(true); return; }
+  // Switching panels: a quick dip to 90% and back, and the screws' slots turn
+  // 15° left and back, so it's clear it changed
+  const switching = !!(PANEL && panels.length);
+  if (switching) $('plate').animate([{ opacity: 1 }, { opacity: .9 }, { opacity: 1 }], { duration: 300, easing: 'ease-in-out' });
   PANEL = id;
   try { localStorage.setItem('wallvol.panel', id); } catch {}
-  Object.assign(state, { knobs: [], focus: 0, configured: true, menu: null, adding: false, locked: false });
-  $('phone').classList.remove('open');
-  $('sLatency').textContent = '—';
+  // configured comes from the panel list we already have: a tap while it loads (e.g. right
+  // after a Factory reset) must still open setup on a panel that isn't set up
+  const known = panels.find(x => x.id === id);
+  Object.assign(state, { knobs: [], focus: 0, configured: known ? !!known.configured : true, menu: null, adding: false, locked: false });
+  if ($('phoneFrame').dataset.panel !== id) $('phone').classList.remove('open');   // a phone set up for another panel
   qrFor = null;
   logNext = 0; $('log').textContent = '';
-  poll(true).then(() => { showQr(); pollLog(); });
+  return poll(true).then(() => {
+    showQr(); pollLog();
+    if (switching) wiggleScrews();   // after the poll: a new knob count rebuilds the screws
+  });
+}
+function wiggleScrews() {
+  for (const sc of $('plate').querySelectorAll('.screw')) {
+    const base = -(+sc.dataset.turns || 0) * SCREW_STEP_DEG;
+    sc.style.setProperty('--turn', `${base - 15}deg`);
+    setTimeout(() => base ? sc.style.setProperty('--turn', `${base}deg`) : sc.style.removeProperty('--turn'), 170);
+  }
 }
 async function addPanel() {
   const p = await (await fetch('/api/panels', { method: 'POST' })).json();
   selectPanel(p.id);
 }
-document.querySelectorAll('#knobCount button').forEach(b => b.addEventListener('click', async () => {
-  await post(api('/knobs'), { count: +b.dataset.n });
-  poll(true);
-}));
+// The + / − on the plate's bottom-left corner: one knob more or fewer (1 to 3)
+gangsCtl.innerHTML = `<div class="pill"><button id="knobRemove" aria-label="One knob fewer" title="One knob fewer"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg></button>`
+  + `<button id="knobAdd" aria-label="Add a knob" title="Add a knob"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8M7 3v8"/></svg></button></div>`;
+for (const [id, step] of [['knobAdd', 1], ['knobRemove', -1]]) {
+  const b = gangsCtl.querySelector('#' + id);   // not in the page until buildPlate places it
+  b.addEventListener('pointerdown', e => e.stopPropagation());    // not a touch on the panel
+  b.addEventListener('click', async e => {
+    e.stopPropagation();
+    const count = Math.max(1, Math.min(3, state.knobs.length + step));
+    if (count === state.knobs.length) return;
+    await post(api('/knobs'), { count });
+    poll(true);
+  });
+}
 
 // ---- Setup: the code on the screen opens the phone flow ----
 let qrFor = null;
 const setupKnob = () => state.adding ? state.addKnob : state.focus;   // which knob the setup code is for
-const setupQuery = () => `?panel=${encodeURIComponent(PANEL)}${state.adding ? '&mode=add' : ''}${state.adding && state.addKind ? `&kind=${state.addKind}` : ''}&knob=${setupKnob()}`;
-// The QR link carries the token, so the phone that scans it can use the API (and nobody else on the network)
-const setupLink = () => `${state.setupUrl}${setupQuery()}&t=${encodeURIComponent(TOKEN)}`;
-function showQr() {
-  if (!state.setupUrl || (state.configured && !state.adding) || qrFor === setupLink() || typeof QRCode === 'undefined') return;
-  $('qr').innerHTML = '';
-  new QRCode($('qr'), { text: setupLink(), width: 256, height: 256, colorDark: '#0a0a0a', colorLight: '#f4f4f2', correctLevel: QRCode.CorrectLevel.M });
-  qrFor = setupLink();
+const setupQuery = () => PanelLogic.setupQuery(PANEL, { adding: state.adding, empty: emptyKnob(), addKind: state.addKind, knob: setupKnob() });
+// The QR link carries the token, so the phone that scans it can use the API (and nobody else on the network).
+// A link to this computer only (no --lan) doesn't need it: the server gives local pages the token itself.
+const LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/)/;
+const withToken = url => LOOPBACK.test(url) ? url : `${url}&t=${encodeURIComponent(TOKEN)}`;
+const setupLink = () => withToken(`${state.setupUrl}${setupQuery()}`);
+// The setup code, drawn to suit the black screen: light round dots and soft
+// rounded corner markers instead of a black-on-white square. Phone cameras
+// read light-on-dark codes too (checked with a decoder; confirm on an iPhone).
+let codeKey = '';
+function startSetupCode() {
+  const box = $('qr');
+  if (!box.classList.contains('alive')) {
+    box.innerHTML = '<canvas></canvas>'; box.classList.add('alive');
+    setInterval(drawSetupCode, 300);
+  }
+  drawSetupCode();
 }
+function drawSetupCode() {
+  const box = $('qr'), c = box.querySelector('canvas'), size = Math.round(box.clientWidth * devicePixelRatio);
+  if (!c || !size || !qrModel || codeKey === `${size}|${qrFor}`) return;
+  codeKey = `${size}|${qrFor}`;
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  drawCode(ctx, size / 2, size * 0.8);   // leaves more than the spec's 4 modules of margin
+}
+function drawCode(ctx, mid, w) {
+  const n = qrModel.getModuleCount(), m = w / n, x0 = mid - w / 2;
+  ctx.fillStyle = '#eef2ff';
+  const finder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (finder(r, c) || !qrModel.isDark(r, c)) continue;
+    ctx.beginPath(); ctx.arc(x0 + (c + .5) * m, x0 + (r + .5) * m, m * 0.42, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const [r, c] of [[0, 0], [0, n - 7], [n - 7, 0]]) {      // the three corner markers, rounded
+    const x = x0 + c * m, y = x0 + r * m;
+    ctx.beginPath(); ctx.roundRect(x, y, 7 * m, 7 * m, 2.2 * m); ctx.roundRect(x + m, y + m, 5 * m, 5 * m, 1.5 * m); ctx.fill('evenodd');
+    ctx.beginPath(); ctx.roundRect(x + 2 * m, y + 2 * m, 3 * m, 3 * m, 1 * m); ctx.fill();
+  }
+}
+// The setup code: locally it opens setup on your iPhone (with --lan); in the
+// web demo, where a phone can't reach the panel on your computer, it opens
+// this demo on the phone
+let qrModel = null;
+function showQr() {
+  const link = window.WALLVOL_VIRTUAL ? location.href.split(/[?#]/)[0]
+    : state.setupUrl && (state.handoff ? withToken(`${state.setupUrl}${state.handoff.query}`) : setupLink());
+  startSetupCode();
+  if (!link || (state.configured && !state.adding && !emptyKnob() && !state.handoff) || qrFor === link || typeof QRCode === 'undefined') return;
+  const qr = new QRCode(document.createElement('div'), { text: link, width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
+  qrModel = qr._oQRCode;   // the module matrix: getModuleCount(), isDark(row, col)
+  qrFor = link;
+}
+// A code for the iPhone instead of typing with the knob (Change names): scanning it opens that
+// page on the phone (in the demo, clicking the code stands in for the scan; locally it's a real
+// link, like setup's, for an iPhone on this network). A push or a turn puts it away; so does a minute.
+let handoffTimer = null;
+function startHandoff(title, what, query) {
+  state.handoff = { title, what: what || '', query };
+  clearTimeout(handoffTimer);
+  handoffTimer = setTimeout(() => { if (state.handoff) { endHandoff(); backToSettings() || render(); } }, 60000);
+  event(`${title.toLowerCase()}: showing a code for the iPhone`);
+  render();
+}
+function endHandoff() { clearTimeout(handoffTimer); state.handoff = null; qrFor = null; }
 function openPhone(url) {
+  showTab('Aptik');                          // the phone sits beside the panel, in its tab
+  if (state.configured) wake(); else wakeQr();   // lit while you edit on the iPhone
   $('phoneFrame').src = url;
   $('phone').classList.add('open');
   fitPhone();
 }
 $('nfc').addEventListener('click', () => openPhone(`/unlock?panel=${encodeURIComponent(PANEL)}`));
 function openSetup() {
-  if (!$('phone').classList.contains('open')) $('phoneFrame').src = `/setup${setupQuery()}`;
+  // Right after a Factory reset the page hasn't picked the new panel yet: wait for it
+  if (!PANEL) { poll(true).then(() => { if (PANEL) openSetup(); }); return; }
+  showTab('Aptik');                          // the phone sits beside the panel, in its tab
+  wakeQr();                                  // the code stays lit while the phone is open
+  // A phone still open on another knob's (or a finished) setup starts over for this one
+  const want = `/setup${setupQuery()}`;
+  if (!$('phone').classList.contains('open') || $('phoneFrame').dataset.for !== want) {
+    if (!retarget()) loadPhone(want);
+  }
+  $('phoneFrame').dataset.panel = PANEL;
   $('phone').classList.add('open');
   fitPhone();
 }
 // If the phone setup is open, point it at the knob now chosen on the panel
 function syncPhone() {
-  if ($('phone').classList.contains('open')) $('phoneFrame').src = `/setup${setupQuery()}`;
+  if ($('phone').classList.contains('open') && !retarget()) loadPhone(`/setup${setupQuery()}`);
 }
-function closeSetupSoon() { setTimeout(() => $('phone').classList.remove('open'), 2500); }
+// Load a setup page in the phone. After a retarget its src attribute still names the old page, and
+// setting src to the value it already has doesn't navigate in WebKit, so reload it from inside then
+function loadPhone(url) {
+  const f = $('phoneFrame');
+  f.dataset.for = url;
+  if (f.getAttribute('src') === url) { try { f.contentWindow.location.replace(url); return; } catch {} }
+  f.src = url;
+}
+// A phone already open on this panel's setup (its device list) takes a new target knob in place
+function retarget() {
+  if (!$('phone').classList.contains('open') || $('phoneFrame').dataset.panel !== PANEL) return false;
+  try {
+    const w = $('phoneFrame').contentWindow;
+    if (w && w.aptikTarget && /\/setup/.test(w.location.pathname) && !/mode=(rename|unlock)/.test(w.location.search) && w.aptikTarget(setupKnob(), setupQuery())) {
+      $('phoneFrame').dataset.for = `/setup${setupQuery()}`;
+      return true;
+    }
+  } catch {}
+  return false;
+}
 $('phoneClose').addEventListener('click', () => $('phone').classList.remove('open'));
-$('reset').addEventListener('click', async () => {
-  if (!confirm('Factory reset this panel? It forgets its own settings and shows the setup code again. The home\'s devices stay on your other panels.')) return;
+// Reset {panel}: that panel forgets its own settings (factory reset) and shows
+// the setup code again; the home's devices stay on the other panels
+async function resetPanel() {
+  if (!confirm(`Reset ${panelLabel(panels.find(x => x.id === PANEL))}? It forgets its own settings and shows the setup code again. The home's devices stay on your other panels.`)) return;
   await post(api('/reset'));
   clearPanelState();
+  state.configured = false;     // it is now: a tap on the code before the poll lands opens setup
+  bootSequence();               // a factory-reset panel reboots
   poll(true);
-});
-$('remove').addEventListener('click', async () => {
+}
+async function removePanel() {
   if (!confirm('Remove this panel from the demo? The home\'s devices stay on your other panels.')) return;
   await fetch(api(''), { method: 'DELETE' });
   PANEL = null;
   poll(true);
-});
+}
 $('startOver').addEventListener('click', async () => {
-  if (!confirm('Start over as a brand-new user? This erases every panel, device, room name, AirPlay password and HomePod pairing key.')) return;
+  if (!confirm('Factory reset virtual Aptik? This erases every panel, device, room name, AirPlay password and HomePod pairing key, and puts the demo devices back as they started.')) return;
   await post('/api/start-over');
+  showTab('Aptik');                       // a factory-reset panel reboots: watch it
+  pollDemo();
   clearPanelState();
   logNext = 0; $('log').textContent = '';
   PANEL = null;
+  $('phone').classList.remove('open');   // everything starts over, the phone too
+  bootSequence();                        // and the panel reboots: the boot sequence again
   poll(true);
 });
 
-// ---- Show / hide sections: remembered per browser ----
-for (const id of ['foldHelp', 'foldLog']) {
-  const el = $(id);
-  try { el.open = localStorage.getItem(`wallvol.${id}`) === 'open'; } catch {}
-  el.addEventListener('toggle', () => {
-    try { localStorage.setItem(`wallvol.${id}`, el.open ? 'open' : 'closed'); } catch {}
-    if (id === 'foldLog' && el.open) $('log').scrollTop = $('log').scrollHeight;
-  });
+// ---- Demo devices (wallvol/drivers/sim.py; virtual.js in the web demo) ----
+let demoKey = '';
+function demoLine(d) {
+  const t = f => `${Math.round(temp(d, f))} °${state.units}`;
+  if (!d.plugged) return ['Unplugged', 0];
+  if (!d.set_up) return ['On the network · not set up', 0];
+  if (d.audio) return [`▶ Playing · ${Math.round(d.level)}%`, d.level];
+  if (d.control === 'switch') return [`<span class="glow ${d.level > 0 ? 'lit' : ''}"></span>${d.level > 0 ? 'On' : 'Off'}`, d.level > 0 ? 100 : 0];
+  if (d.control === 'temperature') {
+    const r = d.reading || {}, target = d.min + d.level / 100 * (d.max - d.min);
+    const left = r.ends ? Math.max(0, r.ends - Date.now() / 1000) : 0;
+    const tl = left ? ` · ${Math.floor(left / 3600)}:${String(Math.floor(left % 3600 / 60)).padStart(2, '0')} left` : '';
+    const what = d.level > 0 ? (d.startable ? 'Heating' : 'Cooking') : 'Off';
+    return [`${what} · ${t(r.now ?? 70)}${d.level > 0 ? ` → ${t(target)}` : ''}${tl}`, ((r.now ?? 70) - 70) / (d.max - 70) * 100];
+  }
+  return [`<span class="glow ${d.level > 0 ? 'lit' : ''}"></span>${Math.round(d.level)}%`, d.level];
 }
+// Icons and colours as in setup.html's device list (ICON_SVG / ICONS there)
+const PHONE_ICON = {
+  speaker: { color: '#5e5ce6', svg: '<path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.2"/><circle cx="12" cy="7" r="1"/>' },
+  plug: { color: '#30b0c7', svg: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>' },
+  bulb: { color: '#ff9f0a', svg: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>' },
+  sauna: { color: '#ff6b3d', svg: '<path d="M8 4c-1 1.5 1 2.5 0 4M12 4c-1 1.5 1 2.5 0 4M16 4c-1 1.5 1 2.5 0 4M4 12h16v8H4z"/>' },
+  grill: { color: '#8e8e93', svg: '<path d="M4 10h16a8 8 0 0 1-16 0zM8 18l-2 3M16 18l2 3M9 4c-.8 1.2.8 2 0 3.2M13 4c-.8 1.2.8 2 0 3.2"/>' },
+};
+// A driver's icon, by the phone's rule (setup.html iconFor): sauna, grill, dimmer = bulb, light / plug, else speaker
+const iconFor = driver => /sauna|huum/.test(driver) ? PHONE_ICON.sauna : /grill|traeger/.test(driver) ? PHONE_ICON.grill
+  : /dimmer/.test(driver) ? PHONE_ICON.bulb : /light|switch|matter/.test(driver) ? PHONE_ICON.plug : PHONE_ICON.speaker;
+const iconHtml = ico => `<span class="pico" style="background:${ico.color}" aria-hidden="true">`
+  + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ico.svg}</svg></span>`;
+const PLUGIN_ICONS = { homepod: PHONE_ICON.speaker, sonos: PHONE_ICON.speaker, syng: PHONE_ICON.speaker, speaker: PHONE_ICON.speaker,
+                       matter: PHONE_ICON.plug, huum: PHONE_ICON.sauna, traeger: PHONE_ICON.grill };
+async function pollDemo() {
+  let list;
+  try { list = (await (await fetch('/api/demo', { signal: pollAbort.signal })).json()).devices; } catch { return; }
+  const grid = $('demoGrid');
+  const key = JSON.stringify(list.map(d => [d.id, d.location || d.room]));
+  if (key !== demoKey) {
+    demoKey = key;
+    grid.innerHTML = list.map(d => `<div class="ddev"><div class="dtop">${iconHtml(iconFor(d.driver))}<div class="dname"><b></b><small></small></div></div>
+      <div class="v"></div><div class="bar"><i></i></div>
+      <label><input type="checkbox" class="plug"> Plugged in</label></div>`).join('');
+    grid.querySelectorAll('.ddev').forEach((el, i) => {
+      el.dataset.id = list[i].id;
+      el.querySelector('b').textContent = list[i].location || list[i].room;   // where it is; what it is under it
+      el.querySelector('small').textContent = list[i].model;
+      el.querySelector('.plug').addEventListener('change', async e => {
+        el.dataset.busy = '1';   // a poll that started before this click mustn't flip the box back
+        try { await post(`/api/demo/${encodeURIComponent(el.dataset.id)}`, { plugged: e.target.checked }); }
+        finally { delete el.dataset.busy; }
+        pollDemo(); poll();   // not poll(true): on a panel being set up that would close the phone
+      });
+    });
+  }
+  for (const d of list) {
+    const el = grid.querySelector(`.ddev[data-id="${CSS.escape(d.id)}"]`);
+    if (!el) continue;
+    const [text, pct] = demoLine(d);
+    el.querySelector('.v').innerHTML = text;
+    el.querySelector('.bar i').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    if (!el.dataset.busy) el.querySelector('.plug').checked = d.plugged;   // not while a change is on its way
+    el.classList.toggle('off', !d.plugged);
+  }
+  $('plugAll').hidden = list.every(d => d.plugged);
+  $('unplugAll').hidden = !list.some(d => d.plugged);
+}
+for (const [id, plugged] of [['plugAll', true], ['unplugAll', false]]) {
+  $(id).addEventListener('click', async () => { await post('/api/demo/all', { plugged }); pollDemo(); poll(); });
+}
+
+// ---- wip.computer's header: the logo sprite cycles every 6 s (the site's own
+// sprites.png, not copied here); once scrolled it turns frosted, like the site
+// (without its "Demo Kaleidoscope" button) ----
+{
+  const header = document.querySelector('.site-header');
+  let sprite = Math.floor(Math.random() * 24), ticking = false;
+  const drawSprite = () => {
+    const col = sprite % 8, row = Math.floor(sprite / 8);
+    $('brandIcon').innerHTML = '<div style="background:url(https://wip.computer/assets/sprites.png);background-size:800% 300%;'
+      + `background-position:${col / 7 * 100}% ${row / 2 * 100}%"></div>`;
+  };
+  drawSprite();
+  setInterval(() => { sprite = (sprite + 1) % 24; drawSprite(); }, 6000);
+  const scrolled = () => { ticking = false; header.classList.toggle('is-scrolled', scrollY > 8); };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(scrolled); } }, { passive: true });
+  scrolled();
+}
+
+// ---- The QR hint above the panel: there while it waits for setup and the
+// phone is closed; it fades up when you scroll down and goes away back at the top ----
+function placeQrHint() {
+  const qr = $('qr'), hint = $('qrHint');
+  const phoneOpen = $('phone').classList.contains('open') || $('phone').classList.contains('closing');
+  // while the phone is open it keeps whatever space it had (so nothing moves), just unseen
+  if (!phoneOpen) hint.hidden = !($('display').classList.contains('setup-mode') && qr && qr.offsetWidth > 0);
+  hint.classList.toggle('away', phoneOpen);
+  // It fades up once "Make it yours" (locally, the hero's text) passes under the header,
+  // and away again when it comes back down
+  const mark = $('yours') || document.querySelector('.hero-sub'), header = document.querySelector('.site-header');
+  hint.classList.toggle('in', !!mark && mark.getBoundingClientRect().top < (header ? header.offsetHeight : 0));
+}
+addEventListener('resize', placeQrHint);
+addEventListener('scroll', placeQrHint, { passive: true });
+setInterval(placeQrHint, 300);
+
+// ---- The tabs under the panel: remembered per browser ----
+function showTab(name) {
+  const row = document.querySelector(`.ptabs button[data-tab="${name}"]`)?.closest('.ptabs');
+  if (!row) return;
+  for (const b of row.querySelectorAll('button')) {       // each row of tabs has its own panes
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+    $(`pane${b.dataset.tab}`).hidden = !on;
+  }
+  placeBubble(row);
+  if (name === 'Log') $('log').scrollTop = $('log').scrollHeight;
+  if (name === 'Aptik') dispatchEvent(new Event('resize'));   // hidden, it measured nothing: fit it again
+}
+// The bubble behind the chosen tab: it slides to the next one (still the first time and on resize)
+function placeBubble(row, still = false) {
+  const on = row.querySelector('button[aria-selected="true"]');
+  if (!on) return;
+  let bub = row.querySelector('.pbubble');
+  if (!bub) { bub = document.createElement('span'); bub.className = 'pbubble'; bub.setAttribute('aria-hidden', 'true'); row.prepend(bub); still = true; }
+  if (!on.offsetWidth) return;                 // not laid out yet (a hidden row)
+  bub.classList.toggle('still', still);
+  Object.assign(bub.style, { width: `${on.offsetWidth}px`, height: `${on.offsetHeight}px`, transform: `translate(${on.offsetLeft}px, ${on.offsetTop}px)` });
+  if (still) requestAnimationFrame(() => bub.classList.remove('still'));
+}
+const placeBubblesStill = () => document.querySelectorAll('.ptabs').forEach(r => placeBubble(r, true));
+addEventListener('resize', placeBubblesStill);
+document.fonts?.ready.then(placeBubblesStill);   // the tab widths change once the site's font loads
+for (const b of document.querySelectorAll('.ptabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
+showTab('Aptik');     // every load opens on the panel (Virtual Aptik), and Works With below
+showTab('Plugins');
+
+// ---- Plugins: one card per plugin, from plugins.json (built from the drivers) ----
+fetch('plugins.json').then(r => r.json()).then(({ plugins }) => {
+  $('plugins').replaceChildren(...plugins.map(pl => {
+    const card = document.createElement('div');
+    card.className = 'pcard'; card.dataset.id = pl.id;
+    card.innerHTML = '<div class="ptop"><b></b></div><small class="pmodels"></small><p></p><small class="pconn"></small>';
+    card.querySelector('b').textContent = pl.name;
+    const ico = PLUGIN_ICONS[pl.id] || PLUGIN_ICONS.speaker;   // the same icons as the phone's device list
+    card.querySelector('.ptop').insertAdjacentHTML('afterbegin', iconHtml(ico));
+    card.querySelector('p').textContent = pl.controls || '';
+    card.querySelector('.pmodels').textContent = (pl.models || []).join(' · ');
+    card.querySelector('.pconn').textContent = [pl.connects, pl.api].filter(Boolean).join(' ');   // how it connects, official or not
+    return card;
+  }));
+}).catch(() => { $('plugins').textContent = 'The plugin list didn\u2019t load.'; });
+// ---- Parts: everything to build every panel in the home (hardware/models/parts.json, the 3D
+// viewer's own list, per panel's knob count), added up; on the fly as panels and knobs change ----
+var partsData = null, partsFor = '';   // var: buildPlate / renderTabs may ask before this line runs
+function renderParts() {
+  if (!partsData) return;
+  const counts = (panels.length ? panels.map(x => (x.knobs || []).length || 1) : [state.knobs.length || 1])
+    .map(n => Math.max(1, Math.min(3, n)));
+  const here = panels.findIndex(x => x.id === PANEL);   // the panel shown: its knobs as they are right now
+  if (here >= 0) counts[here] = Math.max(1, Math.min(3, state.knobs.length || 1));
+  const key = counts.join(',');
+  if (key === partsFor) return;
+  partsFor = key;
+  // the same part on every knob and every panel counts as one line; plates and boxes by size
+  const lines = new Map();
+  for (const n of counts) for (const p of partsData[String(n)].parts.filter(p => !p.part_of)) {   // not pieces of another part
+    const label = p.label.replace(/^Knob \d+: /, 'Knob: ');
+    const made = p.made ?? p.printed;                    // a part we make (cut, milled or printed), or one we buy
+    const k = (made ? 'p' : 'b') + label;
+    const line = lines.get(k) || { label, printed: made, process: p.process, qty: 0, file: p.file };
+    line.qty += p.qty || 1; lines.set(k, line);     // a group of screws counts each screw
+  }
+  const all = [...lines.values()], print = all.filter(l => l.printed), get = all.filter(l => !l.printed);
+  const cur = here >= 0 ? counts[here] : counts[0];   // the shown panel
+  // "View in 3D" opens the viewer on the shown panel's size with only this part (every copy) on
+  const names = l => partsData[String(cur)].parts.filter(p => (p.made ?? p.printed) === l.printed
+    && p.label.replace(/^Knob \d+: /, 'Knob: ') === l.label).map(p => p.name);
+  const view = l => { const n = names(l); return n.length
+    ? `<a href="/hardware/viewer.html?knobs=${cur}&amp;show=${encodeURIComponent(n.join(','))}">View in 3D</a>` : ''; };
+  const group = (title, items) => `<div class="partgroup"><h4>${title}</h4><ul>${items.map(l =>
+    `<li><span class="qty">${l.qty}×</span><span class="pname"></span>${view(l)}</li>`).join('')}</ul></div>`;
+  // a made part says how it's made, under its name
+  $('partsList').innerHTML = group('To print or mill', print) + group('To purchase', get);
+  [...print, ...get].forEach((l, i) => {
+    const el = $('partsList').querySelectorAll('.pname')[i];
+    el.textContent = l.label;
+    if (l.process) el.append(Object.assign(document.createElement('small'), { className: 'pproc', textContent: l.process }));
+  });
+  const knobs = counts.reduce((a, n) => a + n, 0), np = counts.length;
+  // Counts in words, as Parker wrote it ("one knob and a screen"); then his note, word for word
+  const word = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
+  $('partsLede').textContent = `Everything to build ${np === 1 ? 'this panel' : `your ${word(np)} panels`}: `
+    + `${word(knobs)} knob${knobs === 1 ? '' : 's'} and ${np === 1 ? 'a screen' : `${word(np)} screens`}. `
+    + '(Please note, the 3D print files, BOM, suppliers, and build guides are WIP and not finalized.)';
+  $('parts3d').href = '/hardware/viewer.html?knobs=' + cur;   // the panel you're looking at
+}
+fetch('/hardware/models/parts.json').then(r => r.json()).then(d => { partsData = d; renderParts(); })
+  .catch(() => { $('partsList').textContent = 'The parts list needs the hardware folder (a clone of the repo).'; });
+
+$('toMake').addEventListener('click', e => {      // to "Make a plugin", just under the header
+  e.preventDefault();
+  const header = document.querySelector('.site-header');
+  scrollTo({ top: $('pmake').getBoundingClientRect().top + scrollY - (header ? header.offsetHeight : 0) - 24, behavior: 'smooth' });
+});
+$('copyPlugin').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('pluginPrompt').textContent); } catch { return; }
+  $('pluginCopied').hidden = false; setTimeout(() => { $('pluginCopied').hidden = true; }, 1600);
+});
 
 // ---- Chip log ----
 let logNext = 0;
 async function pollLog() {
   try {
     if (!PANEL) return;
-    const lines = await (await fetch(api(`/log?since=${logNext}`))).json();
+    const lines = await (await fetch(api(`/log?since=${logNext}`), { signal: pollAbort.signal })).json();
     if (!lines.length) return;
     const pre = $('log');
     const atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
@@ -1437,8 +2418,18 @@ async function pollLog() {
 }
 
 buildPlate(1);
-setInterval(poll, POLL_MS);
-setInterval(pollLog, 700);
+// Leaving the page (the 3D viewer) stops the polls and cancels any request in
+// flight; WebKit otherwise reports a cut-off request as an error. They start
+// again if the page comes back from the back-forward cache.
+let pollAbort = new AbortController(), pollTimers = [];
+function startPolls() {
+  pollAbort = new AbortController();
+  pollTimers = [setInterval(poll, POLL_MS), setInterval(pollLog, 700), setInterval(pollDemo, 1000)];
+}
+addEventListener('pagehide', () => { pollTimers.forEach(clearInterval); pollAbort.abort(); });
+addEventListener('pageshow', e => { if (e.persisted) startPolls(); });
+startPolls();
+pollDemo();
 poll(true).then(showQr);
 pollLog();
 </script>

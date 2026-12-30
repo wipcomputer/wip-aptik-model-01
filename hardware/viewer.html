@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model 01 Parts</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap">
 <style>
   :root {
     --bg: #d6d7d9; --text: #1d1d1f; --muted: #6b6d70; --line: #b4b6b9; --panel: rgba(255,255,255,.55);
-    --font: "Jost", Futura, "Avenir Next", system-ui, sans-serif;
+    /* wip.computer's fonts: the system sans for text, Georgia for the title */
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #1c1d1f; --text: #e8e8e6; --muted: #96989b; --line: #44464a; --panel: rgba(0,0,0,.35); }
@@ -21,8 +22,7 @@
   .hud { position: fixed; left: 16px; top: 16px; width: min(300px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
          overflow: auto; background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
          border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  h1 { font-size: 13px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 2px; }
-  .sub { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+  h1 { font: 400 26px/1.1 var(--serif); letter-spacing: -0.02em; margin: 2px 0 12px; }
   label.row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   input[type=range] { flex: 1; accent-color: var(--text); }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -30,34 +30,49 @@
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button.on { background: var(--text); color: var(--bg); }
   button.text { font: inherit; font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-  .parts { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
-  .parts li { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; }
+  .allrow { display: flex; gap: 8px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
+  .parts { list-style: none; margin: 8px 0 0; padding: 0; }
+  .parts li { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 6px; margin: 0 -6px; border-radius: 8px; transition: background .2s; }
+  .parts li > span:not(.sw) { cursor: pointer; }
+  .parts li.sel { background: rgba(0, 51, 255, .1); }   /* the part picked on the model */
   .parts li .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.2); }
-  .parts li small { color: var(--muted); margin-left: auto; font-size: 11px; }
+  .parts li small, .parts li .act { color: var(--muted); margin-left: auto; font-size: 11px; white-space: nowrap; }
+  .parts li a.act { color: #0033ff; text-decoration: none; border-bottom: 1px solid currentColor; transition: color 180ms ease; }   /* as on wip.computer */
+  .parts li a.act:hover { color: #0029cc; }
   .parts input { accent-color: var(--text); }
   .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
   .err { color: #dc3a2f; font-size: 13px; }
+  .back { display: inline-block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-decoration: none; margin-bottom: 10px; }
+  .back:hover { color: var(--text); }
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div class="hud">
-  <h1>Model 01 · Parts</h1>
-  <p class="sub">Wall mockup: printed parts plus the bought parts they hold.</p>
+  <a class="back" href="/local" id="back">‹ Panel demo</a>
+  <h1>Aptik, Model 1</h1>
   <label class="row">Knobs <span class="seg" id="knobs"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></span></label>
   <label class="row">Explode <input type="range" id="explode" min="0" max="100" value="60"></label>
   <label class="row"><input type="checkbox" id="spin"> Auto-rotate</label>
-  <label class="row"><input type="checkbox" id="printedOnly"> Printed parts only</label>
+  <label class="row"><input type="checkbox" id="printedOnly"> Made parts only</label>
   <button class="text" id="reset">Reset view</button>
+  <div class="allrow"><button class="text" id="allOn">All on</button><button class="text" id="allOff">All off</button></div>
   <ul class="parts" id="parts"></ul>
-  <p class="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan. Print files: <code>models/print/</code>.</p>
+  <p class="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan.</p>
   <p class="err" id="err" hidden></p>
 </div>
 
+<!-- three.js 0.160.0, vendored in wallvol/web/vendor/ (works with no internet; nothing loaded from a CDN).
+     integrity: SRI hashes of those files (Chrome 127+, Safari 18+, Firefox 138+) -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "/vendor/three/three.module.js",
+  "three/addons/": "/vendor/three/addons/"
+},
+  "integrity": {
+  "/vendor/three/three.module.js": "sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ",
+  "/vendor/three/addons/controls/OrbitControls.js": "sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP",
+  "/vendor/three/addons/loaders/STLLoader.js": "sha384-iUykpV7CnAlHYQ2KS0JYVxQcsk6JdCjM1k3R0BuPqwd5p2g2A8HioqUrteJrWZKo"
 } }
 </script>
 <script type="module">
@@ -116,11 +131,14 @@ function resetView(width = 114) {
 const loader = new STLLoader();
 let manifest = null, meshes = [];
 async function load(knobs) {
+  selected = null;
   root.clear();
   meshes = [];
   const entry = manifest[String(knobs)];
   await Promise.all(entry.parts.map(async p => {
-    const geo = await loader.loadAsync(`models/${p.file}`);
+    const res = await fetch(`models/${p.file}`);
+    if (!res.ok) throw new Error(`${p.file}: HTTP ${res.status}`);
+    const geo = loader.parse(await res.arrayBuffer());
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({
       color: p.color, roughness: p.name.includes('acrylic') ? .15 : .55,
@@ -149,13 +167,43 @@ function renderList() {
     cb.type = 'checkbox'; cb.checked = m.visible;
     cb.addEventListener('change', () => { m.visible = cb.checked; });
     const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = p.color;
-    const label = document.createElement('span'); label.textContent = p.label;
-    const tag = document.createElement('small'); tag.textContent = p.printed ? 'print' : 'buy';
+    const label = document.createElement('span'); label.textContent = p.qty > 1 ? `${p.qty}× ${p.label}` : p.label;
+    // a part you make: save its 3D file; a part you buy: Buy (where to buy comes later)
+    const made = p.made ?? p.printed;
+    const tag = document.createElement(made ? 'a' : 'small');
+    tag.className = 'act';
+    if (made) { tag.textContent = 'Save file'; tag.href = `models/${p.file}`; tag.download = p.file; }
+    else if (p.part_of) { tag.textContent = `With the ${p.part_of.split('-').pop()}`; }          // a piece of a bought part, drawn on its own
+    else { tag.textContent = 'Buy'; tag.title = 'Where to buy it: coming later'; }
     li.append(cb, sw, label, tag);
-    m.userData.checkbox = cb;
+    m.userData.checkbox = cb; m.userData.li = li;
+    label.addEventListener('click', () => select(m));        // the list picks the part too
     ul.appendChild(li);
   }
 }
+
+// ---- Pick a part: click it on the model (or its name) and it lights up in both ----
+let selected = null;
+function select(m) {
+  if (selected) { selected.material.emissive.setHex(0x000000); selected.userData.li?.classList.remove('sel'); }
+  selected = m && m !== selected ? m : null;
+  if (!selected) return;
+  selected.material.emissive.setHex(0x0033ff); selected.material.emissiveIntensity = .35;
+  selected.userData.li?.classList.add('sel');
+  selected.userData.li?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;   // a drag turns the view
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(pointer, camera);
+  const hit = ray.intersectObjects(meshes.filter(m => m.visible), false)[0];
+  if (hit) { if (hit.object !== selected) select(hit.object); }
+  else select(null);
+});
 
 function applyExplode() {
   const t = $('explode').value / 100;
@@ -164,7 +212,7 @@ function applyExplode() {
 function applyFilter() {
   const only = $('printedOnly').checked;
   for (const m of meshes) {
-    m.visible = !only || m.userData.printed;
+    m.visible = !only || (m.userData.made ?? m.userData.printed);
     if (m.userData.checkbox) m.userData.checkbox.checked = m.visible;
   }
 }
@@ -175,8 +223,16 @@ $('explode').addEventListener('input', () => { applyExplode(); store.set('explod
 $('spin').checked = store.get('spin', '0') === '1';
 $('spin').addEventListener('change', () => store.set('spin', $('spin').checked ? '1' : '0'));
 $('printedOnly').addEventListener('change', applyFilter);
+// All on / All off: every part's box at once
+for (const [id, on] of [['allOn', true], ['allOff', false]]) $(id).addEventListener('click', () => {
+  $('printedOnly').checked = false;
+  for (const m of meshes) { m.visible = on; if (m.userData.checkbox) m.userData.checkbox.checked = on; }
+});
 $('reset').addEventListener('click', () => resetView(manifest?.[String(current)]?.plate_width));
-let current = +store.get('knobs', 1);
+const QS = new URLSearchParams(location.search);
+let current = +(QS.get('knobs') || store.get('knobs', 1));   // ?knobs=N from the Parts tab
+// ?show=name,name (from a Parts row): open with only those parts on
+let showOnly = QS.get('show') ? QS.get('show').split(',') : null;
 document.querySelectorAll('#knobs button').forEach(b => b.addEventListener('click', async () => {
   current = +b.dataset.n; store.set('knobs', current);
   const e = await load(current);
@@ -188,6 +244,10 @@ try {
   manifest = await (await fetch('models/parts.json')).json();
   const e = await load(current);
   resetView(e.plate_width);
+  if (showOnly) {
+    for (const m of meshes) { m.visible = showOnly.includes(m.userData.name); if (m.userData.checkbox) m.userData.checkbox.checked = m.visible; }
+    showOnly = null;
+  }
 } catch (err) {
   $('err').hidden = false;
   $('err').textContent = `Couldn't load the models (${err.message}). Open this page through a web server, e.g. the wallvol demo at /hardware/viewer.html.`;

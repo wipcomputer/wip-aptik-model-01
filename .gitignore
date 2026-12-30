@@ -7,6 +7,7 @@ __pycache__/
 .DS_Store
 
 # Local / editor
+.worktrees/
 *.pyc
 .env
 *.log
@@ -14,8 +15,10 @@ Terminal Saved Output*.txt
 .idea/
 .vscode/
 
-# Local speaker config and pairing keys
+# Local speaker config and pairing keys (config.tmp is config.json being saved: it holds them too)
 config.json
+config.tmp
+*.tmp
 credentials/
 *.egg-info/
 build/
@@ -33,3 +36,4 @@ wallvol/matter/node_modules/
 
 # Matter fabric and keys (created by the bridge in the settings folder)
 /matter/
+firmware/main/drivers/syng-ca.pem

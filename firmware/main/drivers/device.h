@@ -19,6 +19,7 @@ typedef struct device device_t;
 typedef struct {
     const char *kind;     // "sonos", "syng", ... (matches config.json in the prototype)
     const char *brand;
+    const char *cloud_host;   // set for cloud drivers (HUUM): no address to configure
     control_t control;
     float display_min, display_max;
     esp_err_t (*connect)(device_t *dev);
@@ -30,7 +31,8 @@ typedef struct {
 
 struct device {
     const device_driver_t *driver;
-    char host[64];
+    char host[64];        // an address only: it's logged
+    char login[128];      // "user:password" for cloud drivers; never logged
     char name[32];        // shown on the screen
     void *priv;           // driver state
 };

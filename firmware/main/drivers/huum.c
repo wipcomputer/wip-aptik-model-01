@@ -3,8 +3,8 @@
 // The knob sets the target (°C 40-110, shown in °F); level 0 stops the sauna.
 // Like the HUUM app, it won't start while the door is open.
 //
-// The device's host field holds "user:password" for now (menuconfig); the
-// product gets the login from the iPhone at setup and keeps it in NVS.
+// The login ("email:password") is in the device's login field, never logged:
+// menuconfig for now; the product gets it from the iPhone at setup and keeps it in NVS.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +18,8 @@ static const char *TAG = "huum";
 
 // api.huum.eu answers a bad login with 403 JSON (the older sauna.huum.eu host
 // answers with an empty 200, which cJSON_Parse rejects as a failure anyway)
-#define API "https://api.huum.eu/action/home/"
+#define HOST "api.huum.eu"
+#define API "https://" HOST "/action/home/"
 #define MIN_C 40
 #define MAX_C 110
 #define HEATING 231
@@ -33,9 +34,9 @@ typedef struct {
 
 static esp_err_t call(device_t *dev, const char *action, const char *body, huum_status_t *out)
 {
-    char url[96], user[64] = "", *pass = NULL;
+    char url[96], user[sizeof dev->login] = "", *pass = NULL;
     snprintf(url, sizeof url, API "%s", action);
-    strlcpy(user, dev->host, sizeof user);
+    strlcpy(user, dev->login, sizeof user);
     if ((pass = strchr(user, ':'))) *pass++ = '\0';
 
     esp_http_client_config_t cfg = {
@@ -110,7 +111,7 @@ static esp_err_t huum_set_level(device_t *dev, float level)
 }
 
 const device_driver_t huum_driver = {
-    .kind = "huum", .brand = "HUUM", .control = CONTROL_TEMPERATURE,
+    .kind = "huum", .brand = "HUUM", .cloud_host = HOST, .control = CONTROL_TEMPERATURE,
     .display_min = 104, .display_max = 230,      // 40-110 °C in °F
     .connect = huum_connect, .get_level = huum_get_level, .set_level = huum_set_level,
 };
